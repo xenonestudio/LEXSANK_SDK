@@ -112,8 +112,8 @@ await scenario("SATURACION", "LruTtlCache + OutboxRelay + IdempotencyStore + Fac
   assert.equal(lru.size, 500);
   assert.equal(lru.get("k-0"), undefined);
   assert.equal(lru.get("k-19999"), 19999);
-  assert.equal(outbox.get("o-0"), undefined);
-  assert.equal(outbox.get("o-19999")?.id, "o-19999");
+  assert.equal(outbox.get("o-0")?.id, "o-0"); // Pending events preserved (never silently dropped)
+  assert.equal(outbox.get("o-19999"), undefined);
   assert.equal(idem.get("id-0"), undefined);
   assert.equal(idem.get("id-19999"), 19999);
   assert.ok(elapsedMs < 2000, `Saturation too slow: ${elapsedMs}ms`);
@@ -367,14 +367,26 @@ await scenario("AMENAZAS_2024_2026", "RDSEED fallo entropía, LLMjacking quota, 
   assert.equal(high.ok && high.value.decision === "revoke", true);
   assert.equal(carta.isRevoked("s1"), true);
 
-  // 4. Anti-Deepfake Liveness + Model Integrity SHA-256
+  // 4. Anti-Deepfake Liveness (server-issued challenge + forged nonce rejection) + Model Integrity SHA-256
   const liveness = new LivenessVerifier({ clock, minScore: 0.85 });
-  const deepfake = liveness.verify({ challengeNonce: "n-1", livenessScore: 0.42, issuedAtMs: 9000, expiresAtMs: 20_000 }, baseCtx);
-  assert.equal(deepfake.ok === false && deepfake.error.code === "LIVENESS_FAILED", true);
-  const liveOk = liveness.verify({ challengeNonce: "n-2", livenessScore: 0.96, issuedAtMs: 9000, expiresAtMs: 20_000 }, baseCtx);
-  assert.equal(liveOk.ok, true);
-  const replay = liveness.verify({ challengeNonce: "n-2", livenessScore: 0.96, issuedAtMs: 9000, expiresAtMs: 20_000 }, baseCtx);
-  assert.equal(replay.ok === false && replay.error.code === "LIVENESS_REPLAY_DETECTED", true);
+  const forged = liveness.verify({ challengeNonce: "client-forged-nonce", livenessScore: 0.99, issuedAtMs: 9000, expiresAtMs: 20_000 }, baseCtx);
+  assert.equal(forged.ok === false && forged.error.code === "LIVENESS_FAILED", true);
+
+  const ch1 = liveness.issueChallenge(10_000);
+  assert.equal(ch1.ok, true);
+  if (ch1.ok) {
+    const deepfake = liveness.verify({ ...ch1.value, livenessScore: 0.42 }, baseCtx);
+    assert.equal(deepfake.ok === false && deepfake.error.code === "LIVENESS_FAILED", true);
+  }
+
+  const ch2 = liveness.issueChallenge(10_000);
+  assert.equal(ch2.ok, true);
+  if (ch2.ok) {
+    const liveOk = liveness.verify({ ...ch2.value, livenessScore: 0.96 }, baseCtx);
+    assert.equal(liveOk.ok, true);
+    const replay = liveness.verify({ ...ch2.value, livenessScore: 0.96 }, baseCtx);
+    assert.equal(replay.ok === false && replay.error.code === "LIVENESS_REPLAY_DETECTED", true);
+  }
 
   const goodHash = "a".repeat(64);
   assert.equal(verifyModelArtifactIntegrity(goodHash, goodHash).ok, true);

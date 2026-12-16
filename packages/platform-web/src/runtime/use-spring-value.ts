@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-15 | Editado: 2026-12-15
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   KinematicScheduler,
   SPRING_PRESETS,
@@ -70,7 +70,13 @@ export function useSpringDriver(
   onRestRef.current = onRest;
 
   const configRef = useRef<SpringConfig>(config);
-  const particleRef = useRef<KinematicParticle>({
+  const particleRef = useRef<{
+    position: number;
+    velocity: number;
+    target: number;
+    config: SpringConfig;
+    isAtRest: boolean;
+  }>({
     position: initialValue,
     velocity: 0,
     target: initialValue,
@@ -88,17 +94,8 @@ export function useSpringDriver(
       ? SPRING_PRESETS.instant
       : configRef.current;
 
-    const working: KinematicParticle = {
-      position: p.position,
-      velocity: p.velocity,
-      target: p.target,
-      config: effectiveConfig,
-      isAtRest: p.isAtRest,
-    };
-    stepSpringParticle(working, dtSeconds);
-    p.position = working.position;
-    p.velocity = working.velocity;
-    p.isAtRest = working.isAtRest;
+    p.config = effectiveConfig;
+    stepSpringParticle(p, dtSeconds);
 
     onFrameRef.current(p.position, p.velocity, p.isAtRest);
 
@@ -137,5 +134,5 @@ export function useSpringDriver(
 
   const getCurrentValue = useCallback(() => particleRef.current.position, []);
 
-  return { setTarget, getCurrentValue };
+  return useMemo(() => ({ setTarget, getCurrentValue }), [setTarget, getCurrentValue]);
 }

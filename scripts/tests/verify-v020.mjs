@@ -116,9 +116,15 @@ await test("core-resilience: abortableSleep cancels & OutboxRelay bounded", asyn
   assert.equal(res.ok, false);
 
   const outbox = new OutboxRelay({ maxEntries: 2 });
-  outbox.enqueue("1", {});
-  outbox.enqueue("2", {});
-  outbox.enqueue("3", {});
+  assert.equal(outbox.enqueue("1", {}).ok, true);
+  assert.equal(outbox.enqueue("2", {}).ok, true);
+  // Active pending items must NEVER be silently dropped
+  const overflow = outbox.enqueue("3", {});
+  assert.equal(overflow.ok === false && overflow.error.code === "OUTBOX_CAPACITY_EXCEEDED", true);
+  assert.ok(outbox.get("1") !== undefined);
+  // Once delivered, enqueue purges delivered entry and succeeds
+  outbox.markStatus("1", "delivered", 1);
+  assert.equal(outbox.enqueue("3", {}).ok, true);
   assert.equal(outbox.get("1"), undefined);
 });
 

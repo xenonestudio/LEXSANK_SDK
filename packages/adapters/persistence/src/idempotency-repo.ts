@@ -48,17 +48,18 @@ export class SqlIdempotencyRepository {
       }
 
       if (Number(row.expires_at_ms) <= now) {
-        await this.delete(cleanKey, context);
+        // Keep get() strictly read-only (safe on read replicas / RO transactions); cleanup via pruneExpired()
         return ok(undefined);
       }
 
       const safeReviver = (k: string, v: unknown): unknown =>
         k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v;
 
-      const parsed =
+      const rawValue =
         typeof row.response_json === "string"
-          ? (JSON.parse(row.response_json, safeReviver) as T)
-          : (redactObject(row.response_json) as T);
+          ? JSON.parse(row.response_json, safeReviver)
+          : row.response_json;
+      const parsed = redactObject(rawValue) as T;
 
       return ok(parsed);
     } catch (error) {

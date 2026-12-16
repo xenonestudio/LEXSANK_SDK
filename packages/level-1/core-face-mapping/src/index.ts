@@ -2,7 +2,13 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { canonicalJson } from "@lexsank/core-canonical";
-import { digestHex, timingSafeEqualHex } from "@lexsank/core-crypto";
+import {
+  digestHex,
+  safeRandomBytes,
+  timingSafeEqualHex,
+  WebCryptoHmacService,
+  type HmacKeyDescriptor
+} from "@lexsank/core-crypto";
 import {
   assertActiveContext,
   err,
@@ -57,26 +63,92 @@ export function verifyModelArtifactIntegrity(
   return ok(true);
 }
 
+export interface LivenessChallenge {
+  readonly challengeNonce: string;
+  readonly issuedAtMs: number;
+  readonly expiresAtMs: number;
+}
+
 export interface LivenessAttestation {
   readonly challengeNonce: string;
   readonly livenessScore: number;
   readonly issuedAtMs: number;
   readonly expiresAtMs: number;
+  readonly signatureHex?: string;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export class LivenessVerifier {
   private readonly clock: ClockProvider;
   private readonly minScore: number;
+  private readonly requireIssuedChallenge: boolean;
+  private readonly signingKey: HmacKeyDescriptor | undefined;
+  private readonly hmac = new WebCryptoHmacService();
+  private readonly issuedChallenges: InMemoryIdempotencyStore<LivenessChallenge>;
   private readonly usedNonces: InMemoryIdempotencyStore<boolean>;
 
-  public constructor(options?: { clock?: ClockProvider; minScore?: number; maxEntries?: number; nonceTtlMs?: number }) {
+  public constructor(options?: {
+    clock?: ClockProvider;
+    minScore?: number;
+    maxEntries?: number;
+    nonceTtlMs?: number;
+    requireIssuedChallenge?: boolean;
+    signingKey?: HmacKeyDescriptor;
+  }) {
     this.clock = options?.clock ?? new SystemClock();
     this.minScore = options?.minScore ?? 0.85;
-    this.usedNonces = new InMemoryIdempotencyStore<boolean>({
-      maxEntries: options?.maxEntries ?? 1024,
-      defaultTtlMs: options?.nonceTtlMs ?? 120_000,
+    this.requireIssuedChallenge = options?.requireIssuedChallenge ?? true;
+    this.signingKey = options?.signingKey;
+    const ttl = options?.nonceTtlMs ?? 120_000;
+    const max = options?.maxEntries ?? 1024;
+    this.issuedChallenges = new InMemoryIdempotencyStore<LivenessChallenge>({
+      maxEntries: max,
+      defaultTtlMs: ttl,
       clock: this.clock
     });
+    this.usedNonces = new InMemoryIdempotencyStore<boolean>({
+      maxEntries: max,
+      defaultTtlMs: ttl,
+      clock: this.clock
+    });
+  }
+
+  public issueChallenge(ttlMs = 60_000, rng?: (buf: Uint8Array) => Uint8Array): Result<LivenessChallenge, FaceMappingError> {
+    const rand = safeRandomBytes(16, rng);
+    if (!rand.ok) {
+      return err(new FaceMappingError("LIVENESS_FAILED", rand.error.message, 500));
+    }
+    const now = this.clock.nowMs();
+    const challenge: LivenessChallenge = {
+      challengeNonce: bytesToHex(rand.value),
+      issuedAtMs: now,
+      expiresAtMs: now + Math.max(5_000, ttlMs)
+    };
+    this.issuedChallenges.set(challenge.challengeNonce, challenge);
+    return ok(challenge);
+  }
+
+  public async signAttestation(
+    attestation: Omit<LivenessAttestation, "signatureHex">,
+    context: ExecutionContext
+  ): Promise<Result<LivenessAttestation, FaceMappingError>> {
+    if (!this.signingKey) {
+      return err(new FaceMappingError("LIVENESS_FAILED", "No signingKey configured for LivenessVerifier", 500));
+    }
+    const canonical = canonicalJson({
+      challengeNonce: attestation.challengeNonce,
+      livenessScore: attestation.livenessScore,
+      issuedAtMs: attestation.issuedAtMs,
+      expiresAtMs: attestation.expiresAtMs
+    });
+    const sigRes = await this.hmac.signHex(this.signingKey, canonical, context);
+    if (!sigRes.ok) {
+      return err(new FaceMappingError("LIVENESS_FAILED", sigRes.error.message, 500));
+    }
+    return ok({ ...attestation, signatureHex: sigRes.value });
   }
 
   public verify(attestation: LivenessAttestation, context: ExecutionContext): Result<true, FaceMappingError> {
@@ -90,12 +162,38 @@ export class LivenessVerifier {
     if (this.usedNonces.get(attestation.challengeNonce)) {
       return err(new FaceMappingError("LIVENESS_REPLAY_DETECTED", "Liveness challenge nonce already consumed", 409));
     }
+    if (this.requireIssuedChallenge) {
+      const issued = this.issuedChallenges.get(attestation.challengeNonce);
+      if (!issued || now > issued.expiresAtMs) {
+        return err(new FaceMappingError("LIVENESS_FAILED", "Unissued or expired server liveness challenge", 401));
+      }
+    }
     if (!Number.isFinite(attestation.livenessScore) || attestation.livenessScore < this.minScore) {
       return err(new FaceMappingError("LIVENESS_FAILED", "Liveness score below threshold (possible deepfake/spoof)", 403));
     }
 
     this.usedNonces.set(attestation.challengeNonce, true);
     return ok(true);
+  }
+
+  public async verifySigned(
+    attestation: LivenessAttestation,
+    context: ExecutionContext
+  ): Promise<Result<true, FaceMappingError>> {
+    if (!this.signingKey || !attestation.signatureHex) {
+      return err(new FaceMappingError("LIVENESS_FAILED", "Missing liveness attestation signature", 401));
+    }
+    const canonical = canonicalJson({
+      challengeNonce: attestation.challengeNonce,
+      livenessScore: attestation.livenessScore,
+      issuedAtMs: attestation.issuedAtMs,
+      expiresAtMs: attestation.expiresAtMs
+    });
+    const sigOk = await this.hmac.verifyHex(this.signingKey, canonical, attestation.signatureHex, context);
+    if (!sigOk.ok || !sigOk.value) {
+      return err(new FaceMappingError("LIVENESS_FAILED", "Invalid liveness attestation signature", 401));
+    }
+    return this.verify(attestation, context);
   }
 }
 

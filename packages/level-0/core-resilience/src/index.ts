@@ -110,24 +110,54 @@ export interface OutboxItem<TPayload = unknown> {
 export class OutboxRelay<TPayload = unknown> {
   private readonly maxEntries: number;
   private readonly items = new Map<string, OutboxItem<TPayload>>();
+  private deliveredCount = 0;
+  private deadLetterCount = 0;
 
   public constructor(options?: { maxEntries?: number }) {
     this.maxEntries = Math.max(1, options?.maxEntries ?? 1024);
   }
 
-  public enqueue(id: string, payload: TPayload): OutboxItem<TPayload> {
-    if (this.items.size >= this.maxEntries && !this.items.has(id)) {
-      const oldest = this.items.keys().next().value;
-      if (oldest !== undefined) this.items.delete(oldest);
+  public enqueue(id: string, payload: TPayload): Result<OutboxItem<TPayload>, ResilienceError> {
+    const existing = this.items.get(id);
+    if (!existing && this.items.size >= this.maxEntries) {
+      if (this.deliveredCount > 0) {
+        this.pruneDelivered();
+      }
+      if (this.items.size >= this.maxEntries && this.deadLetterCount > 0) {
+        for (const [k, v] of this.items.entries()) {
+          if (v.status === "dead_letter") {
+            this.items.delete(k);
+            this.deadLetterCount = Math.max(0, this.deadLetterCount - 1);
+            break;
+          }
+        }
+      }
+      if (this.items.size >= this.maxEntries) {
+        return err(
+          new ResilienceError(
+            "OUTBOX_CAPACITY_EXCEEDED",
+            `OutboxRelay full (${this.maxEntries} active entries); cannot drop pending events`,
+            503
+          )
+        );
+      }
+    }
+    if (existing) {
+      if (existing.status === "delivered") this.deliveredCount = Math.max(0, this.deliveredCount - 1);
+      if (existing.status === "dead_letter") this.deadLetterCount = Math.max(0, this.deadLetterCount - 1);
     }
     const item: OutboxItem<TPayload> = { id, payload, status: "pending", attempts: 0 };
     this.items.set(id, item);
-    return item;
+    return ok(item);
   }
 
   public markStatus(id: string, status: OutboxStatus, attempts?: number): OutboxItem<TPayload> | undefined {
     const current = this.items.get(id);
     if (!current) return undefined;
+    if (current.status === "delivered") this.deliveredCount = Math.max(0, this.deliveredCount - 1);
+    if (current.status === "dead_letter") this.deadLetterCount = Math.max(0, this.deadLetterCount - 1);
+    if (status === "delivered") this.deliveredCount += 1;
+    if (status === "dead_letter") this.deadLetterCount += 1;
     const updated: OutboxItem<TPayload> = {
       ...current,
       status,
@@ -142,6 +172,7 @@ export class OutboxRelay<TPayload = unknown> {
   }
 
   public pruneDelivered(): number {
+    if (this.deliveredCount === 0) return 0;
     let removed = 0;
     for (const [id, item] of this.items.entries()) {
       if (item.status === "delivered") {
@@ -149,12 +180,14 @@ export class OutboxRelay<TPayload = unknown> {
         removed++;
       }
     }
+    this.deliveredCount = 0;
     return removed;
   }
 }
 
 interface RateBucket {
-  count: number;
+  prevCount: number;
+  currCount: number;
   windowStartMs: number;
 }
 
@@ -187,16 +220,40 @@ export class SlidingWindowRateLimiter {
     const now = this.clock.nowMs();
     let bucket = this.buckets.get(key);
 
-    if (!bucket || now - bucket.windowStartMs >= this.windowMs) {
-      if (!bucket && this.buckets.size >= this.maxEntries) {
-        const oldest = this.buckets.keys().next().value;
-        if (oldest !== undefined) this.buckets.delete(oldest);
+    if (!bucket) {
+      if (this.buckets.size >= this.maxEntries) {
+        this.pruneExpired();
       }
-      bucket = { count: 0, windowStartMs: now };
+      if (this.buckets.size >= this.maxEntries) {
+        // Fail-closed: never evict active rate-limited buckets when table is saturated
+        return err(
+          new ResilienceError(
+            "RATE_LIMIT_EXCEEDED",
+            `Rate limiter capacity saturated (${this.maxEntries} active buckets)`,
+            429
+          )
+        );
+      }
+      bucket = { prevCount: 0, currCount: 0, windowStartMs: now };
       this.buckets.set(key, bucket);
+    } else {
+      const elapsed = now - bucket.windowStartMs;
+      if (elapsed >= this.windowMs * 2) {
+        bucket.prevCount = 0;
+        bucket.currCount = 0;
+        bucket.windowStartMs = now;
+      } else if (elapsed >= this.windowMs) {
+        bucket.prevCount = bucket.currCount;
+        bucket.currCount = 0;
+        bucket.windowStartMs += this.windowMs;
+      }
     }
 
-    if (bucket.count + safeCost > this.maxRequests) {
+    const elapsedInWindow = Math.max(0, Math.min(this.windowMs, now - bucket.windowStartMs));
+    const prevWeight = (this.windowMs - elapsedInWindow) / this.windowMs;
+    const effectiveCount = Math.floor(bucket.prevCount * prevWeight) + bucket.currCount;
+
+    if (effectiveCount + safeCost > this.maxRequests) {
       return err(
         new ResilienceError(
           "RATE_LIMIT_EXCEEDED",
@@ -206,9 +263,10 @@ export class SlidingWindowRateLimiter {
       );
     }
 
-    bucket.count += safeCost;
+    bucket.currCount += safeCost;
+    const nextEffective = Math.floor(bucket.prevCount * prevWeight) + bucket.currCount;
     return ok({
-      remaining: Math.max(0, this.maxRequests - bucket.count),
+      remaining: Math.max(0, this.maxRequests - nextEffective),
       resetAtMs: bucket.windowStartMs + this.windowMs
     });
   }
@@ -217,7 +275,7 @@ export class SlidingWindowRateLimiter {
     const now = this.clock.nowMs();
     let removed = 0;
     for (const [key, bucket] of this.buckets.entries()) {
-      if (now - bucket.windowStartMs >= this.windowMs) {
+      if (now - bucket.windowStartMs >= this.windowMs * 2) {
         this.buckets.delete(key);
         removed++;
       }

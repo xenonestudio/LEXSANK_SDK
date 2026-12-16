@@ -169,18 +169,16 @@ export class WebCryptoHmacService {
     });
   }
 
-  public invalidateKey(keyId: string, version?: number, usage?: "sign" | "verify"): number {
-    if (version !== undefined && usage !== undefined) {
-      return this.keyCache.delete(`${keyId}@v${version}:${usage}`) ? 1 : 0;
-    }
+  public invalidateKey(keyId: string, version?: number, _usage?: "sign" | "verify"): number {
     if (version !== undefined) {
       return this.keyCache.deleteByPrefix(`${keyId}@v${version}:`);
     }
     return this.keyCache.deleteByPrefix(`${keyId}@v`);
   }
 
-  private async getSigningKey(descriptor: HmacKeyDescriptor, usageLabel: "sign" | "verify"): Promise<SubtleCryptoKey> {
-    const cacheKey = `${descriptor.keyId}@v${descriptor.version}:${usageLabel}`;
+  private async getSigningKey(descriptor: HmacKeyDescriptor): Promise<SubtleCryptoKey> {
+    const secretHash = (await digestHex("SHA-256", descriptor.secret)).slice(0, 16);
+    const cacheKey = `${descriptor.keyId}@v${descriptor.version}:${secretHash}`;
     const cached = this.keyCache.get(cacheKey);
     if (cached) return cached;
 
@@ -207,7 +205,7 @@ export class WebCryptoHmacService {
       return err(new KernelError({ code: "INVALID_HMAC_KEY", message: "HMAC secret must not be empty", statusCode: 400 }));
     }
     try {
-      const key = await this.getSigningKey(descriptor, "sign");
+      const key = await this.getSigningKey(descriptor);
       const sig = await globalThis.crypto.subtle.sign("HMAC", key, toUint8Array(payload) as unknown as SubtleBufferSource);
       return ok(bytesToHex(new Uint8Array(sig)));
     } catch {
@@ -228,7 +226,7 @@ export class WebCryptoHmacService {
       return err(new KernelError({ code: "INVALID_HMAC_KEY", message: "HMAC secret must not be empty", statusCode: 400 }));
     }
     try {
-      const key = await this.getSigningKey(descriptor, "verify");
+      const key = await this.getSigningKey(descriptor);
       const sig = await globalThis.crypto.subtle.sign("HMAC", key, toUint8Array(payload) as unknown as SubtleBufferSource);
       const actualHex = bytesToHex(new Uint8Array(sig));
       return ok(timingSafeEqualHex(actualHex, expectedHex));

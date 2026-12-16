@@ -33,8 +33,8 @@ export function createSpringParticle(
 export function stepSpringParticle(particle: KinematicParticle, dtSeconds: number): void {
   const { stiffness: k, damping: c, mass: m, restDelta, restSpeed } = particle.config;
 
-  // Immediate settle for prefers-reduced-motion or instant preset
-  if (!Number.isFinite(k) || dtSeconds <= 0) {
+  // Immediate settle for prefers-reduced-motion, instant preset, or non-positive stiffness/mass
+  if (!Number.isFinite(k) || k <= 0 || m <= 0 || dtSeconds <= 0) {
     particle.position = particle.target;
     particle.velocity = 0;
     particle.isAtRest = true;

@@ -28,6 +28,9 @@ export interface WebSocketDriverOptions extends SessionDriverOptions {
 export class WebSocketMultiplexedDriver {
   public readonly session: MultiplexedSessionDriver;
   private readonly highWaterMark: number;
+  private readonly onMessage: (ev: { readonly data?: unknown }) => void;
+  private readonly onBufferedAmountLow: () => void;
+  private disposed = false;
 
   public constructor(
     private readonly socket: WebSocketLike,
@@ -42,6 +45,18 @@ export class WebSocketMultiplexedDriver {
       this.socket.bufferedAmountLowThreshold = lowWaterMark;
     }
 
+    this.onMessage = (ev: { readonly data?: unknown }): void => {
+      if (ev.data instanceof ArrayBuffer) {
+        this.session.ingestFrame(new Uint8Array(ev.data));
+      } else if (ev.data instanceof Uint8Array) {
+        this.session.ingestFrame(ev.data);
+      }
+    };
+
+    this.onBufferedAmountLow = (): void => {
+      this.session.pump();
+    };
+
     const port: RawDatagramPort = {
       canSend: () => this.socket.readyState === 1 && this.socket.bufferedAmount < this.highWaterMark,
       sendFrame: (frame: Uint8Array): boolean => {
@@ -49,23 +64,15 @@ export class WebSocketMultiplexedDriver {
         return this.socket.bufferedAmount < this.highWaterMark;
       },
       close: (reasonCode?: number): void => {
+        this.dispose();
         this.socket.close(reasonCode === 0 || reasonCode === undefined ? 1000 : reasonCode);
       }
     };
 
     this.session = new MultiplexedSessionDriver(port, options);
 
-    this.socket.addEventListener("message", (ev) => {
-      if (ev.data instanceof ArrayBuffer) {
-        this.session.ingestFrame(new Uint8Array(ev.data));
-      } else if (ev.data instanceof Uint8Array) {
-        this.session.ingestFrame(ev.data);
-      }
-    });
-
-    this.socket.addEventListener("bufferedamountlow", () => {
-      this.session.pump();
-    });
+    this.socket.addEventListener("message", this.onMessage);
+    this.socket.addEventListener("bufferedamountlow", this.onBufferedAmountLow);
 
     if (options.context?.signal) {
       options.context.signal.addEventListener(
@@ -76,6 +83,13 @@ export class WebSocketMultiplexedDriver {
         { once: true }
       );
     }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.socket.removeEventListener?.("message", this.onMessage);
+    this.socket.removeEventListener?.("bufferedamountlow", this.onBufferedAmountLow);
   }
 }
 

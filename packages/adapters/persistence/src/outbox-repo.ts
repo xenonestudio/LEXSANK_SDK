@@ -100,11 +100,34 @@ export class SqlOutboxRepository {
         return ok(rows.map(mapRowToOutboxRecord));
       }
 
+      if (this.session.dialect === "sqlite") {
+        const sqliteSql = `
+          UPDATE lexsank_outbox
+          SET status = 'processing', attempts = attempts + 1, updated_at_ms = ?
+          WHERE id IN (
+            SELECT id FROM lexsank_outbox
+            WHERE status IN ('pending', 'retrying') AND next_attempt_at_ms <= ?
+            ORDER BY next_attempt_at_ms ASC
+            LIMIT ?
+          ) AND status IN ('pending', 'retrying')
+          RETURNING *;
+        `;
+        const rows = await this.session.query<Record<string, unknown>>(
+          sqliteSql,
+          [now, now, safeLimit],
+          context.signal
+        );
+        return ok(rows.map(mapRowToOutboxRecord));
+      }
+
+      // MySQL 8+: lock eligible rows with FOR UPDATE SKIP LOCKED and verify per-row claim
+      // so partial contention can never return unclaimed rows or cause double-processing.
       const selectSql = bindPlaceholders(
         this.session.dialect,
         `SELECT * FROM lexsank_outbox
          WHERE status IN ('pending', 'retrying') AND next_attempt_at_ms <= ?
-         ORDER BY next_attempt_at_ms ASC LIMIT ?`
+         ORDER BY next_attempt_at_ms ASC LIMIT ?
+         FOR UPDATE SKIP LOCKED`
       );
       const candidates = await this.session.query<Record<string, unknown>>(
         selectSql,
@@ -116,27 +139,24 @@ export class SqlOutboxRepository {
         return ok([]);
       }
 
-      const ids = candidates.map((r) => String(r["id"]));
-      const inPlaceholders = ids.map(() => "?").join(", ");
-      const batchUpdateSql = bindPlaceholders(
+      const claimOneSql = bindPlaceholders(
         this.session.dialect,
-        "UPDATE lexsank_outbox SET status = 'processing', attempts = attempts + 1, updated_at_ms = ? WHERE id IN (" +
-          inPlaceholders +
-          ") AND status IN ('pending', 'retrying')"
+        "UPDATE lexsank_outbox SET status = 'processing', attempts = attempts + 1, updated_at_ms = ? WHERE id = ? AND status IN ('pending', 'retrying')"
       );
-      const upd = await this.session.execute(batchUpdateSql, [now, ...ids], context.signal);
-      if (upd.affectedRows === 0) {
-        return ok([]);
+      const claimed: ReturnType<typeof mapRowToOutboxRecord>[] = [];
+      for (const row of candidates) {
+        const upd = await this.session.execute(claimOneSql, [now, String(row["id"])], context.signal);
+        if (upd.affectedRows === 1) {
+          claimed.push(
+            mapRowToOutboxRecord({
+              ...row,
+              status: "processing",
+              attempts: Number(row["attempts"] ?? 0) + 1,
+              updated_at_ms: now
+            })
+          );
+        }
       }
-
-      const claimed = candidates.map((row) =>
-        mapRowToOutboxRecord({
-          ...row,
-          status: "processing",
-          attempts: Number(row["attempts"] ?? 0) + 1,
-          updated_at_ms: now
-        })
-      );
 
       return ok(claimed);
     } catch (error) {

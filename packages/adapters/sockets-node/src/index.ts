@@ -65,7 +65,13 @@ export class NodeStreamMultiplexedDriver {
       }
 
       for (const frame of parsed.value) {
-        this.session.ingestFrame(frame);
+        const ingestRes = this.session.ingestFrame(frame);
+        if (!ingestRes.ok) {
+          const reason = `${ingestRes.error.code}: ${ingestRes.error.message}`;
+          options.onProtocolViolation?.(reason);
+          this.socket.destroy(new Error(`PROTOCOL_VIOLATION: ${reason}`));
+          return;
+        }
       }
     });
   }
@@ -79,30 +85,87 @@ export interface NodeWebSocketLikePort {
   on(event: string, listener: (...args: unknown[]) => void): unknown;
 }
 
+export interface NodeWebSocketDriverOptions extends SessionDriverOptions {
+  readonly highWaterMarkBytes?: number;
+  readonly backpressurePollMs?: number;
+  readonly onProtocolViolation?: (reason: string) => void;
+}
+
 export class NodeWebSocketMultiplexedDriver {
   public readonly session: MultiplexedSessionDriver;
+  private resumeTimer: ReturnType<typeof setTimeout> | undefined;
 
   public constructor(
     private readonly ws: NodeWebSocketLikePort,
-    options: SessionDriverOptions & { readonly highWaterMarkBytes?: number }
+    options: NodeWebSocketDriverOptions
   ) {
     const hwm = Math.max(1024, options.highWaterMarkBytes ?? 262_144);
+    const pollMs = Math.max(5, options.backpressurePollMs ?? 15);
+
+    const clearResumeTimer = (): void => {
+      if (this.resumeTimer !== undefined) {
+        clearTimeout(this.resumeTimer);
+        this.resumeTimer = undefined;
+      }
+    };
+
+    const scheduleResume = (): void => {
+      if (this.resumeTimer !== undefined) return;
+      const timer = setTimeout(() => {
+        this.resumeTimer = undefined;
+        if (this.ws.readyState !== 1) return;
+        if ((this.ws.bufferedAmount ?? 0) < hwm) {
+          this.session.pump();
+        } else {
+          scheduleResume();
+        }
+      }, pollMs);
+      if (typeof (timer as { unref?: () => void }).unref === "function") {
+        (timer as { unref: () => void }).unref();
+      }
+      this.resumeTimer = timer;
+    };
+
     const port: RawDatagramPort = {
       canSend: () => this.ws.readyState === 1 && (this.ws.bufferedAmount ?? 0) < hwm,
       sendFrame: (frame: Uint8Array): boolean => {
         this.ws.send(frame);
-        return (this.ws.bufferedAmount ?? 0) < hwm;
+        const belowHwm = (this.ws.bufferedAmount ?? 0) < hwm;
+        if (!belowHwm) {
+          scheduleResume();
+        }
+        return belowHwm;
       },
       close: (reasonCode?: number): void => {
+        clearResumeTimer();
         this.ws.close(reasonCode === 0 || reasonCode === undefined ? 1000 : reasonCode);
       }
     };
 
     this.session = new MultiplexedSessionDriver(port, options);
 
+    this.ws.on("drain", () => {
+      clearResumeTimer();
+      this.session.pump();
+    });
+
+    this.ws.on("bufferedamountlow", () => {
+      clearResumeTimer();
+      this.session.pump();
+    });
+
+    this.ws.on("close", () => {
+      clearResumeTimer();
+    });
+
     this.ws.on("message", (data: unknown) => {
       if (data instanceof Uint8Array) {
-        this.session.ingestFrame(data);
+        const ingestRes = this.session.ingestFrame(data);
+        if (!ingestRes.ok) {
+          options.onProtocolViolation?.(`${ingestRes.error.code}: ${ingestRes.error.message}`);
+          clearResumeTimer();
+          this.ws.close(1002);
+        }
       }
     });
   }

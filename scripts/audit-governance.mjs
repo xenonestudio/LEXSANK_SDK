@@ -64,10 +64,21 @@ for (const required of ["packages/level-0/*", "packages/level-1/*", "packages/ad
 function listTsFiles(dir) {
   const full = path.join(rootDir, dir, "src");
   if (!fs.existsSync(full)) return [];
-  return fs
-    .readdirSync(full)
-    .filter((f) => f.endsWith(".ts"))
-    .map((f) => path.join(full, f));
+  const results = [];
+  const stack = [full];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current) continue;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith(".ts")) {
+        results.push(fullPath);
+      }
+    }
+  }
+  return results;
 }
 
 // 2. Audit level-0 and level-1 packages

@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson, redactObject } from "@lexsank/core-canonical";
+import { canonicalJson } from "@lexsank/core-canonical";
 import { LruTtlCache } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
@@ -46,7 +46,7 @@ export function buildAbacCacheKey(tenantId: string, request: AbacRequest, policy
     action: request.action,
     resource: request.resource,
     subjectRoles: [...request.subjectRoles].sort(),
-    attributes: request.attributes ? redactObject(request.attributes) : {}
+    attributes: request.attributes ?? {}
   };
   return canonicalJson(normalized);
 }
@@ -145,17 +145,26 @@ function hasAllCompartments(superset: SecurityLabel, subset: SecurityLabel): boo
   return true;
 }
 
+function isClassified(label: SecurityLabel | undefined): boolean {
+  if (!label) return false;
+  if (label.level > 0) return true;
+  if (label.bitmask !== undefined && label.bitmask !== 0n) return true;
+  return Boolean(label.compartments && label.compartments.length > 0);
+}
+
 export class MlsPolicyEngine {
-  /** Bell-LaPadula Simple Security Property (No Read Up). Opt-in if either label is omitted. */
+  /** Bell-LaPadula Simple Security Property (No Read Up). Fail-closed when object is classified and subject is missing. */
   public canRead(subject: SecurityLabel | undefined, object: SecurityLabel | undefined): boolean {
-    if (!subject || !object) return true;
+    if (!isClassified(object)) return true;
+    if (!subject || !object) return false;
     if (subject.level < object.level) return false;
     return hasAllCompartments(subject, object);
   }
 
-  /** Bell-LaPadula Star Property (No Write Down). Opt-in if either label is omitted. */
+  /** Bell-LaPadula Star Property (No Write Down). Fail-closed when either side is classified and the other is missing. */
   public canWrite(subject: SecurityLabel | undefined, target: SecurityLabel | undefined): boolean {
-    if (!subject || !target) return true;
+    if (!isClassified(subject) && !isClassified(target)) return true;
+    if (!subject || !target) return false;
     if (subject.level > target.level) return false;
     return hasAllCompartments(target, subject);
   }

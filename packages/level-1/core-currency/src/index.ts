@@ -20,8 +20,12 @@ export interface Money {
 
 export type RoundingMode = "HALF_EVEN" | "HALF_UP" | "FLOOR";
 
+function normalizeCurrencyCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
 function assertSameCurrency(a: Money, b: Money): Result<void, KernelError> {
-  if (a.currencyCode !== b.currencyCode || a.scale !== b.scale) {
+  if (normalizeCurrencyCode(a.currencyCode) !== normalizeCurrencyCode(b.currencyCode) || a.scale !== b.scale) {
     return err(
       new KernelError({
         code: "CURRENCY_MISMATCH",
@@ -36,13 +40,13 @@ function assertSameCurrency(a: Money, b: Money): Result<void, KernelError> {
 export function addMoney(a: Money, b: Money): Result<Money, KernelError> {
   const check = assertSameCurrency(a, b);
   if (!check.ok) return check;
-  return ok({ amountMinor: a.amountMinor + b.amountMinor, currencyCode: a.currencyCode, scale: a.scale });
+  return ok({ amountMinor: a.amountMinor + b.amountMinor, currencyCode: normalizeCurrencyCode(a.currencyCode), scale: a.scale });
 }
 
 export function subtractMoney(a: Money, b: Money): Result<Money, KernelError> {
   const check = assertSameCurrency(a, b);
   if (!check.ok) return check;
-  return ok({ amountMinor: a.amountMinor - b.amountMinor, currencyCode: a.currencyCode, scale: a.scale });
+  return ok({ amountMinor: a.amountMinor - b.amountMinor, currencyCode: normalizeCurrencyCode(a.currencyCode), scale: a.scale });
 }
 
 export function allocateMoney(money: Money, ratios: readonly bigint[]): Result<readonly Money[], KernelError> {
@@ -125,8 +129,16 @@ export function convertMoney(
   rateScale: number,
   roundingMode: RoundingMode = "HALF_EVEN"
 ): Result<Money, KernelError> {
-  if (rateScaled <= 0n || rateScale < 0 || targetScale < 0) {
-    return err(new KernelError({ code: "INVALID_CONVERSION", message: "Invalid rate or scale", statusCode: 400 }));
+  if (
+    rateScaled <= 0n ||
+    !Number.isInteger(rateScale) ||
+    rateScale < 0 ||
+    !Number.isInteger(targetScale) ||
+    targetScale < 0 ||
+    !Number.isInteger(money.scale) ||
+    money.scale < 0
+  ) {
+    return err(new KernelError({ code: "INVALID_CONVERSION", message: "Invalid rate or non-integer/negative scale", statusCode: 400 }));
   }
   const scaleDiff = targetScale - money.scale;
   const numerator =

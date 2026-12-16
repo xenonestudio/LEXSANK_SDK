@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { err, ok, type ExecutionContext, type KernelError, type Result } from "@lexsank/core-kernel";
+import { assertActiveContext, err, KernelError, ok, type ExecutionContext, type Result } from "@lexsank/core-kernel";
 import type { ImmutableAuditLedger } from "@lexsank/core-audit";
 import type { AuditRecordSink, TelemetryBatch } from "@lexsank/core-telemetry";
 
@@ -46,9 +46,21 @@ export class TelemetryAuditBridge implements AuditRecordSink {
     batch: TelemetryBatch,
     context: ExecutionContext
   ): Promise<Result<AuditCommitReport, KernelError>> {
+    const ctxCheck = assertActiveContext(context);
+    if (!ctxCheck.ok) return err(ctxCheck.error);
+
     let committed = 0;
 
     for (const span of batch.spans) {
+      if (span.tenantId !== context.tenantId) {
+        return err(
+          new KernelError({
+            code: "TENANT_MISMATCH",
+            message: `Telemetry span tenantId (${span.tenantId}) does not match authorized context tenantId`,
+            statusCode: 403
+          })
+        );
+      }
       if (span.attributes["audit.immutable"] === true) {
         const res = await this.ledger.append(
           {
@@ -63,7 +75,7 @@ export class TelemetryAuditBridge implements AuditRecordSink {
               attributes: span.attributes
             }
           },
-          { ...context, tenantId: span.tenantId, correlationId: span.correlationId }
+          { ...context, correlationId: span.correlationId }
         );
         if (!res.ok) return err(res.error);
         committed += 1;
@@ -71,6 +83,15 @@ export class TelemetryAuditBridge implements AuditRecordSink {
     }
 
     for (const log of batch.logs) {
+      if (log.tenantId !== context.tenantId) {
+        return err(
+          new KernelError({
+            code: "TENANT_MISMATCH",
+            message: `Telemetry log tenantId (${log.tenantId}) does not match authorized context tenantId`,
+            statusCode: 403
+          })
+        );
+      }
       if (log.severity === "ERROR" || log.severity === "FATAL") {
         const res = await this.ledger.append(
           {
@@ -83,7 +104,7 @@ export class TelemetryAuditBridge implements AuditRecordSink {
               attributes: log.attributes
             }
           },
-          { ...context, tenantId: log.tenantId, correlationId: log.correlationId }
+          { ...context, correlationId: log.correlationId }
         );
         if (!res.ok) return err(res.error);
         committed += 1;

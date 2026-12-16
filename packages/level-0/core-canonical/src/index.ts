@@ -68,7 +68,11 @@ function normalizeValue(value: unknown, seen: WeakSet<object>, depth: number): s
       return Number.isNaN(value.getTime()) ? "null" : JSON.stringify(value.toISOString());
     }
     if (value instanceof Uint8Array) {
-      return `[${Array.from(value).join(",")}]`;
+      let hex = "";
+      for (let i = 0; i < value.length; i++) {
+        hex += value[i]!.toString(16).padStart(2, "0");
+      }
+      return `{"$bytes":"${hex}"}`;
     }
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record).sort();

@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { redactObject } from "@lexsank/core-canonical";
-import { LruTtlCache, safeRandomBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
+import { digestHex, LruTtlCache, safeRandomBytes, timingSafeEqualBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
   err,
@@ -76,11 +76,13 @@ export class AesGcmCredentialVault {
   }
 
   public invalidateKey(keyId: string): void {
-    this.keyCache.delete(keyId);
+    this.keyCache.deleteByPrefix(`${keyId}:`);
   }
 
   private async getKey(keyId: string, rawKey: Uint8Array): Promise<SubtleCryptoKey> {
-    const cached = this.keyCache.get(keyId);
+    const rawKeyHash = (await digestHex("SHA-256", rawKey)).slice(0, 16);
+    const cacheKey = `${keyId}:${rawKeyHash}`;
+    const cached = this.keyCache.get(cacheKey);
     if (cached) return cached;
     const imported = await globalThis.crypto.subtle.importKey(
       "raw",
@@ -89,7 +91,7 @@ export class AesGcmCredentialVault {
       false,
       ["encrypt", "decrypt"]
     );
-    this.keyCache.set(keyId, imported);
+    this.keyCache.set(cacheKey, imported);
     return imported;
   }
 
@@ -302,6 +304,9 @@ export interface HardwareAssertionInput {
   readonly signCount: number;
   readonly signedData: Uint8Array;
   readonly signature: Uint8Array;
+  /** Standard WebAuthn/FIDO2 mode: authenticatorData (first 32B = sha256(rpId)) + clientDataJson */
+  readonly authenticatorData?: Uint8Array;
+  readonly clientDataJson?: Uint8Array | string;
 }
 
 export interface HardwareSignatureVerifier {
@@ -476,12 +481,52 @@ export class HardwareAuthService {
       return err(new AuthError("HARDWARE_CHALLENGE_INVALID", "Challenge expired or rpId mismatch", 401));
     }
 
-    // Cryptographic challenge binding: signedData MUST include the issued challenge
-    const expectedChallengeBytes = textEncoder.encode(challenge.challengeBase64Url);
-    if (!containsBytes(input.signedData, expectedChallengeBytes)) {
-      return err(
-        new AuthError("HARDWARE_ASSERTION_INVALID", "Signed assertion payload does not bind issued challenge", 401)
+    let dataToVerify = input.signedData;
+    if (input.authenticatorData !== undefined && input.clientDataJson !== undefined) {
+      // Standard WebAuthn/FIDO2 verification: rpIdHash === sha256(rpId) & signedData = authData || sha256(clientDataJSON)
+      if (input.authenticatorData.byteLength < 37) {
+        return err(new AuthError("HARDWARE_ASSERTION_INVALID", "Invalid WebAuthn authenticatorData length", 401));
+      }
+      const expectedRpHashBuf = await globalThis.crypto.subtle.digest(
+        "SHA-256",
+        textEncoder.encode(challenge.rpId) as unknown as SubtleBufferSource
       );
+      const actualRpHash = input.authenticatorData.subarray(0, 32);
+      if (!timingSafeEqualBytes(actualRpHash, new Uint8Array(expectedRpHashBuf))) {
+        return err(new AuthError("HARDWARE_ASSERTION_INVALID", "WebAuthn rpIdHash mismatch", 401));
+      }
+
+      const clientDataBytes =
+        typeof input.clientDataJson === "string"
+          ? textEncoder.encode(input.clientDataJson)
+          : input.clientDataJson;
+      let parsedClientData: { type?: unknown; challenge?: unknown };
+      try {
+        parsedClientData = JSON.parse(textDecoder.decode(clientDataBytes)) as { type?: unknown; challenge?: unknown };
+      } catch {
+        return err(new AuthError("HARDWARE_ASSERTION_INVALID", "Malformed WebAuthn clientDataJSON", 401));
+      }
+      if (parsedClientData.type !== "webauthn.get" || parsedClientData.challenge !== challenge.challengeBase64Url) {
+        return err(new AuthError("HARDWARE_ASSERTION_INVALID", "WebAuthn clientDataJSON challenge/type mismatch", 401));
+      }
+
+      const clientHashBuf = await globalThis.crypto.subtle.digest(
+        "SHA-256",
+        clientDataBytes as unknown as SubtleBufferSource
+      );
+      const clientHash = new Uint8Array(clientHashBuf);
+      const combined = new Uint8Array(input.authenticatorData.byteLength + clientHash.byteLength);
+      combined.set(input.authenticatorData, 0);
+      combined.set(clientHash, input.authenticatorData.byteLength);
+      dataToVerify = combined;
+    } else {
+      // Direct mode cryptographic challenge binding: signedData MUST include the issued challenge
+      const expectedChallengeBytes = textEncoder.encode(challenge.challengeBase64Url);
+      if (!containsBytes(input.signedData, expectedChallengeBytes)) {
+        return err(
+          new AuthError("HARDWARE_ASSERTION_INVALID", "Signed assertion payload does not bind issued challenge", 401)
+        );
+      }
     }
 
     const cred = this.credentials.get(input.credentialId);
@@ -510,7 +555,7 @@ export class HardwareAuthService {
     const valid = await this.verifier.verify(
       cred.algorithm,
       cred.publicKeySpkiBase64,
-      input.signedData,
+      dataToVerify,
       input.signature
     );
     if (!valid) {

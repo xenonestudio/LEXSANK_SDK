@@ -23,6 +23,37 @@ import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
 const DEFAULT_HKDF_INFO = new TextEncoder().encode("LEXSANK_SDK_PQC_HYBRID_V1");
 const DEFAULT_HKDF_SALT = new Uint8Array(32);
+const STRICT_HEX_RE = /^[0-9a-fA-F]+$/;
+
+function parseHexStrict(hex: string): Buffer | null {
+  const clean = hex.trim();
+  if (clean.length === 0 || clean.length % 2 !== 0 || !STRICT_HEX_RE.test(clean)) return null;
+  return Buffer.from(clean, "hex");
+}
+
+let cachedPqcSupport: boolean | undefined;
+
+/** Feature detection for OpenSSL 3.5+ / Node 24+ native ML-KEM-768 and ML-DSA-65 support. */
+export function isNodePqcSupported(): boolean {
+  if (cachedPqcSupport !== undefined) return cachedPqcSupport;
+  try {
+    const ext = crypto as unknown as Partial<NodeCryptoPqcExt>;
+    if (typeof ext.encapsulate !== "function" || typeof ext.decapsulate !== "function") {
+      cachedPqcSupport = false;
+      return false;
+    }
+    ext.generateKeyPairSync?.("ml-kem-768");
+    cachedPqcSupport = true;
+    return true;
+  } catch {
+    cachedPqcSupport = false;
+    return false;
+  }
+}
+
+export interface NodePqcSignatureProvider extends HybridSignatureProvider {
+  invalidateKey(der?: Uint8Array): number;
+}
 
 interface NodeCryptoPqcExt {
   generateKeyPairSync(type: "ml-kem-768" | "ml-dsa-65"): {
@@ -63,6 +94,15 @@ export function createNodePqcKemProvider(): HybridKemProvider {
     algorithm: "X25519+ML-KEM-768",
 
     async generateKeyPair(): Promise<Result<HybridKemKeyPair, KernelError>> {
+      if (!isNodePqcSupported()) {
+        return err(
+          new KernelError({
+            code: "PQC_UNSUPPORTED_RUNTIME",
+            message: "Native ML-KEM-768 requires Node.js >= 24 (OpenSSL 3.5+)",
+            statusCode: 501
+          })
+        );
+      }
       try {
         const x25519 = crypto.generateKeyPairSync("x25519");
         const mlkem = cryptoPqc.generateKeyPairSync("ml-kem-768");
@@ -143,16 +183,18 @@ export function createNodePqcSignatureProvider(options?: {
   readonly maxCachedKeys?: number;
   readonly ttlMs?: number;
   readonly clock?: ClockProvider;
-}): HybridSignatureProvider {
+}): NodePqcSignatureProvider {
   const keyCache = new LruTtlCache<crypto.KeyObject>({
     maxEntries: options?.maxCachedKeys ?? 128,
     defaultTtlMs: options?.ttlMs ?? 300_000,
     clock: options?.clock ?? new SystemClock()
   });
 
+  const hashDer = (der: Uint8Array): string =>
+    crypto.createHash("sha256").update(der).digest("hex").slice(0, 24);
+
   const getCachedKey = (prefix: string, der: Uint8Array, isPriv: boolean): crypto.KeyObject => {
-    const hash = crypto.createHash("sha256").update(der).digest("hex").slice(0, 24);
-    const cacheKey = `${prefix}:${hash}`;
+    const cacheKey = `${prefix}:${hashDer(der)}`;
     const hit = keyCache.get(cacheKey);
     if (hit) return hit;
     const obj = isPriv ? importDerPriv(der) : importDerPub(der);
@@ -163,7 +205,30 @@ export function createNodePqcSignatureProvider(options?: {
   return {
     algorithm: "Ed25519+ML-DSA-65",
 
+    invalidateKey(der?: Uint8Array): number {
+      if (!der) {
+        const before = keyCache.size;
+        keyCache.clear();
+        return before;
+      }
+      const h = hashDer(der);
+      let removed = 0;
+      for (const prefix of ["ed_priv", "dsa_priv", "ed_pub", "dsa_pub"]) {
+        if (keyCache.delete(`${prefix}:${h}`)) removed += 1;
+      }
+      return removed;
+    },
+
     async generateKeyPair(): Promise<Result<HybridSignatureKeyPair, KernelError>> {
+      if (!isNodePqcSupported()) {
+        return err(
+          new KernelError({
+            code: "PQC_UNSUPPORTED_RUNTIME",
+            message: "Native ML-DSA-65 requires Node.js >= 24 (OpenSSL 3.5+)",
+            statusCode: 501
+          })
+        );
+      }
       try {
         const ed = crypto.generateKeyPairSync("ed25519");
         const dsa = cryptoPqc.generateKeyPairSync("ml-dsa-65");
@@ -216,12 +281,15 @@ export function createNodePqcSignatureProvider(options?: {
         if (!ctx.ok) return err(ctx.error);
       }
       try {
+        const sigEd = parseHexStrict(bundle.classicalHex);
+        const sigDsa = parseHexStrict(bundle.pqcHex);
+        if (!sigEd || !sigDsa) return ok(false);
         const data = toDataBuffer(payload);
         const kEd = getCachedKey("ed_pub", publicKeyClassical, false);
         const kDsa = getCachedKey("dsa_pub", publicKeyPqc, false);
-        const okEd = crypto.verify(null, data, kEd, Buffer.from(bundle.classicalHex, "hex"));
+        const okEd = crypto.verify(null, data, kEd, sigEd);
         if (!okEd) return ok(false);
-        const okDsa = crypto.verify(null, data, kDsa, Buffer.from(bundle.pqcHex, "hex"));
+        const okDsa = crypto.verify(null, data, kDsa, sigDsa);
         return ok(okDsa);
       } catch {
         return ok(false);

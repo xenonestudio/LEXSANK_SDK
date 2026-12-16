@@ -95,12 +95,8 @@ export class DdilOutboxQueue<TPayload = Uint8Array> {
     const batch: DdilEnvelope<TPayload>[] = [];
     let usedBytes = 0;
     for (const item of this.sortedCache) {
-      if (usedBytes + item.byteSize > maxBytes && batch.length > 0) continue;
-      if (item.byteSize > maxBytes && batch.length === 0) {
-        // Allow single oversized critical item to avoid starvation
-        batch.push(item);
-        break;
-      }
+      if (item.byteSize > maxBytes) continue; // Prevent Head-of-Line blocking on bandwidth-capped links
+      if (usedBytes + item.byteSize > maxBytes) continue;
       batch.push(item);
       usedBytes += item.byteSize;
     }
@@ -158,22 +154,35 @@ export interface BftQuorumStatus {
   readonly equivocators: readonly string[];
 }
 
+export interface BftVoteCryptoAdapter {
+  sign(voterId: string, canonicalPayload: string, context: ExecutionContext): Promise<Result<string, P2pError>>;
+  verify(
+    voterId: string,
+    canonicalPayload: string,
+    signatureHex: string,
+    context: ExecutionContext
+  ): Promise<Result<boolean, P2pError>>;
+}
+
 export class BftQuorumEngine {
   private readonly validators: ReadonlySet<string>;
   private readonly quorumRequired: number;
   private readonly maxRounds: number;
   private readonly hmac = new WebCryptoHmacService();
+  private readonly cryptoAdapter: BftVoteCryptoAdapter | undefined;
   private readonly votesByRound = new Map<string, Map<string, BftVote>>();
+  private readonly committedRounds = new Set<string>();
   private readonly equivocators = new Set<string>();
 
   public constructor(
     validators: readonly string[],
     private readonly resolveValidatorKey: (validatorId: string) => HmacKeyDescriptor | undefined,
-    options?: { readonly maxRounds?: number }
+    options?: { readonly maxRounds?: number; readonly cryptoAdapter?: BftVoteCryptoAdapter }
   ) {
     this.validators = new Set(validators);
     this.quorumRequired = Math.floor((2 * this.validators.size) / 3) + 1;
     this.maxRounds = Math.max(16, options?.maxRounds ?? 1024);
+    this.cryptoAdapter = options?.cryptoAdapter;
   }
 
   public getQuorumRequired(): number {
@@ -192,27 +201,37 @@ export class BftQuorumEngine {
     if (!this.validators.has(voterId)) {
       return err(new P2pError("OWNERSHIP_INVALID", `Unknown validator ${voterId}`, 403));
     }
-    const key = this.resolveValidatorKey(voterId);
-    if (!key) {
-      return err(new P2pError("INCOMPLETE_SIGNATURES", `Missing key for validator ${voterId}`, 401));
-    }
     const payload = canonicalJson({
       tenantId: proposal.tenantId,
       view: proposal.view,
       sequence: proposal.sequence,
       proposalHash: proposal.proposalHash
     });
-    const sigRes = await this.hmac.signHex(key, payload, context);
-    if (!sigRes.ok) {
-      return err(new P2pError("INVALID_SIGNATURE", sigRes.error.message, 500));
+
+    let signatureHex: string;
+    if (this.cryptoAdapter) {
+      const sigRes = await this.cryptoAdapter.sign(voterId, payload, context);
+      if (!sigRes.ok) return sigRes;
+      signatureHex = sigRes.value;
+    } else {
+      const key = this.resolveValidatorKey(voterId);
+      if (!key) {
+        return err(new P2pError("INCOMPLETE_SIGNATURES", `Missing key for validator ${voterId}`, 401));
+      }
+      const sigRes = await this.hmac.signHex(key, payload, context);
+      if (!sigRes.ok) {
+        return err(new P2pError("INVALID_SIGNATURE", sigRes.error.message, 500));
+      }
+      signatureHex = sigRes.value;
     }
+
     return ok({
       voterId,
       tenantId: proposal.tenantId,
       view: proposal.view,
       sequence: proposal.sequence,
       proposalHash: proposal.proposalHash,
-      signatureHex: sigRes.value
+      signatureHex
     });
   }
 
@@ -233,28 +252,50 @@ export class BftQuorumEngine {
       return err(new P2pError("DOUBLE_SPEND_DETECTED", `Validator ${vote.voterId} is banned for equivocation`, 403));
     }
 
-    const key = this.resolveValidatorKey(vote.voterId);
-    if (!key) {
-      return err(new P2pError("INCOMPLETE_SIGNATURES", `Missing key for validator ${vote.voterId}`, 401));
-    }
     const canonicalVote = canonicalJson({
       tenantId: vote.tenantId,
       view: vote.view,
       sequence: vote.sequence,
       proposalHash: vote.proposalHash
     });
-    const verRes = await this.hmac.verifyHex(key, canonicalVote, vote.signatureHex, context);
-    if (!verRes.ok || !verRes.value) {
-      return err(new P2pError("INVALID_SIGNATURE", `Invalid BFT vote signature from ${vote.voterId}`, 401));
+
+    if (this.cryptoAdapter) {
+      const verRes = await this.cryptoAdapter.verify(vote.voterId, canonicalVote, vote.signatureHex, context);
+      if (!verRes.ok || !verRes.value) {
+        return err(new P2pError("INVALID_SIGNATURE", `Invalid BFT vote signature from ${vote.voterId}`, 401));
+      }
+    } else {
+      const key = this.resolveValidatorKey(vote.voterId);
+      if (!key) {
+        return err(new P2pError("INCOMPLETE_SIGNATURES", `Missing key for validator ${vote.voterId}`, 401));
+      }
+      const verRes = await this.hmac.verifyHex(key, canonicalVote, vote.signatureHex, context);
+      if (!verRes.ok || !verRes.value) {
+        return err(new P2pError("INVALID_SIGNATURE", `Invalid BFT vote signature from ${vote.voterId}`, 401));
+      }
     }
 
     const roundKey = `${vote.tenantId}:${vote.view}:${vote.sequence}`;
     let roundVotes = this.votesByRound.get(roundKey);
     if (!roundVotes) {
       if (this.votesByRound.size >= this.maxRounds) {
-        const oldestKey = this.votesByRound.keys().next().value;
-        if (oldestKey !== undefined) {
-          this.votesByRound.delete(oldestKey);
+        // Evict ONLY already-committed rounds; never evict open uncommitted rounds (prevents flooding attacks)
+        let evicted = false;
+        for (const rk of this.committedRounds) {
+          if (this.votesByRound.delete(rk)) {
+            this.committedRounds.delete(rk);
+            evicted = true;
+            break;
+          }
+        }
+        if (!evicted) {
+          return err(
+            new P2pError(
+              "P2P_ABORTED",
+              `BFT open round capacity (${this.maxRounds}) exceeded; refusing to evict uncommitted rounds`,
+              503
+            )
+          );
         }
       }
       roundVotes = new Map<string, BftVote>();
@@ -283,8 +324,13 @@ export class BftQuorumEngine {
       }
     }
 
+    const committed = matchingVotes >= this.quorumRequired;
+    if (committed) {
+      this.committedRounds.add(roundKey);
+    }
+
     return ok({
-      committed: matchingVotes >= this.quorumRequired,
+      committed,
       quorumRequired: this.quorumRequired,
       validVotes: matchingVotes,
       equivocators: this.getEquivocators()

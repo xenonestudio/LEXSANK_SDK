@@ -63,9 +63,10 @@ await runTest("MLS read/write/declassify & bitmask throughput", async () => {
   assert.equal(mls.canWrite(subjectSecretPii, sinkInternalPii), false);
   assert.equal(mls.canWrite(subjectSecretPii, sinkSecretFull), true);
 
-  // Opt-in backward compatibility when labels are omitted
-  assert.equal(mls.canRead(undefined, docTopSecret), true);
-  assert.equal(mls.canWrite(subjectSecretPii, undefined), true);
+  // Fail-closed when classified object/subject is paired with missing clearance; unclassified object stays readable
+  assert.equal(mls.canRead(subjectSecretPii, undefined), true);
+  assert.equal(mls.canRead(undefined, docTopSecret), false);
+  assert.equal(mls.canWrite(subjectSecretPii, undefined), false);
 
   // Mixed bitmask-only subset vs non-bitmask superset must fail closed
   assert.equal(mls.canRead({ level: SECURITY_LEVEL.TOP_SECRET, compartments: ["pii"] }, { level: SECURITY_LEVEL.PUBLIC, bitmask: 0b10n }), false);
