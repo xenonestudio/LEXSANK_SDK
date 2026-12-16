@@ -1,0 +1,21 @@
+{
+  "name": "@lexsank/core-bus",
+  "version": "0.1.0",
+  "description": "Level 1 platform-agnostic reactive bus, deterministic FSM, SubscriptionScope, and MemoryAuditor",
+  "author": "LexSank <lexsank@lexsank.xyz> (http://lexsank.xyz)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test ./dist-tests/__tests__/*.spec.js ./dist-tests/__tests__/*.stress.js"
+  }
+}

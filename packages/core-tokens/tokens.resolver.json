@@ -1,0 +1,17 @@
+{
+  "version": "2025.10",
+  "name": "@lexsank/core-tokens",
+  "schema": "./schema/tokens.schema.json",
+  "sets": {
+    "colors": "./primitives/colors.tokens.json",
+    "physics": "./primitives/physics.tokens.json",
+    "surfaces": "./semantic/surfaces.tokens.json"
+  },
+  "defaultMode": "dark",
+  "modes": ["dark", "light"],
+  "targets": {
+    "webCss": "./dist/tokens.generated.css",
+    "androidKotlin": "./dist/DesignTokens.kt",
+    "astJson": "./dist/tokens.ast.json"
+  }
+}

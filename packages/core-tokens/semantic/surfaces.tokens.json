@@ -1,0 +1,102 @@
+{
+  "$schema": "../schema/tokens.schema.json",
+  "lighting": {
+    "directionalVector": {
+      "x": 0,
+      "y": -1,
+      "z": 1.5
+    }
+  },
+  "surface": {
+    "canvas": {
+      "$type": "spatialSurface",
+      "$value": {
+        "level": "canvas",
+        "elevationPx": 0,
+        "backdropBlurPx": 0,
+        "ambientOcclusionAlpha": 0,
+        "ambientOcclusionSpreadPx": 0,
+        "specularDeltaL": 0,
+        "specularMode": "none",
+        "backgroundDark": { "l": 0.135, "c": 0.01, "h": 260, "alpha": 1 },
+        "backgroundLight": { "l": 0.965, "c": 0.004, "h": 255, "alpha": 1 }
+      },
+      "$description": "Z0 Obsidian Slate / Alabaster Daylight base viewport canvas"
+    },
+    "sunken": {
+      "$type": "spatialSurface",
+      "$value": {
+        "level": "sunken",
+        "elevationPx": -2,
+        "backdropBlurPx": 0,
+        "ambientOcclusionAlpha": 0.08,
+        "ambientOcclusionSpreadPx": 1,
+        "specularDeltaL": 0.04,
+        "specularMode": "bottom-inset",
+        "backgroundDark": { "l": 0.105, "c": 0.008, "h": 260, "alpha": 1 },
+        "backgroundLight": { "l": 0.935, "c": 0.006, "h": 255, "alpha": 1 }
+      },
+      "$description": "Z1 recessed cavities: tab tracks, input wells, drop zones"
+    },
+    "raised": {
+      "$type": "spatialSurface",
+      "$value": {
+        "level": "raised",
+        "elevationPx": 2,
+        "backdropBlurPx": 0,
+        "ambientOcclusionAlpha": 0.05,
+        "ambientOcclusionSpreadPx": 4,
+        "specularDeltaL": 0.07,
+        "specularMode": "top-inset",
+        "backgroundDark": { "l": 0.175, "c": 0.012, "h": 260, "alpha": 1 },
+        "backgroundLight": { "l": 0.992, "c": 0.002, "h": 255, "alpha": 1 }
+      },
+      "$description": "Z2 elevated cards, Bento cells, grouped containers"
+    },
+    "floating": {
+      "$type": "spatialSurface",
+      "$value": {
+        "level": "floating",
+        "elevationPx": 8,
+        "backdropBlurPx": 16,
+        "ambientOcclusionAlpha": 0.12,
+        "ambientOcclusionSpreadPx": 12,
+        "specularDeltaL": 0.12,
+        "specularMode": "perimeter-gradient",
+        "backgroundDark": { "l": 0.215, "c": 0.015, "h": 260, "alpha": 0.82 },
+        "backgroundLight": { "l": 0.995, "c": 0.002, "h": 255, "alpha": 0.84 }
+      },
+      "$description": "Z3 translucent frosted glass popovers, menus, floating toolbars"
+    },
+    "overlay": {
+      "$type": "spatialSurface",
+      "$value": {
+        "level": "overlay",
+        "elevationPx": 16,
+        "backdropBlurPx": 32,
+        "ambientOcclusionAlpha": 0.22,
+        "ambientOcclusionSpreadPx": 24,
+        "specularDeltaL": 0.15,
+        "specularMode": "full-border",
+        "backgroundDark": { "l": 0.245, "c": 0.016, "h": 260, "alpha": 0.88 },
+        "backgroundLight": { "l": 0.998, "c": 0.001, "h": 255, "alpha": 0.92 }
+      },
+      "$description": "Z4 dense frosted glass modal dialogs, drawers, bottom sheets"
+    },
+    "top": {
+      "$type": "spatialSurface",
+      "$value": {
+        "level": "top",
+        "elevationPx": 24,
+        "backdropBlurPx": 48,
+        "ambientOcclusionAlpha": 0.3,
+        "ambientOcclusionSpreadPx": 36,
+        "specularDeltaL": 0.18,
+        "specularMode": "dynamic-pointer",
+        "backgroundDark": { "l": 0.28, "c": 0.018, "h": 260, "alpha": 0.92 },
+        "backgroundLight": { "l": 1.0, "c": 0.0, "h": 0, "alpha": 0.96 }
+      },
+      "$description": "Z5 command palettes, critical toasts, pointer-reactive top layers"
+    }
+  }
+}

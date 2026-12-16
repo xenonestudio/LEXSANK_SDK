@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "@lexsank/sdk-registry",
+  "homepage": "http://lexsank.xyz",
+  "items": [
+    {
+      "name": "spatial-surface",
+      "type": "registry:ui",
+      "title": "Spatial Surface",
+      "description": "Z0-Z5 physical elevation surface with directional specular highlight and rAF pointer light.",
+      "dependencies": ["@lexsank/core-tokens"],
+      "files": [
+        { "path": "src/primitives/spatial-surface.tsx", "type": "registry:ui", "target": "src/components/sdk/spatial-surface.tsx" }
+      ]
+    },
+    {
+      "name": "spatial-button",
+      "type": "registry:ui",
+      "title": "Spatial Button",
+      "description": "Tactile spring-compressed button with inset focus ring and zero re-render press physics.",
+      "dependencies": ["@lexsank/core-kinematics", "@lexsank/core-a11y"],
+      "files": [
+        { "path": "src/components/button/spatial-button.tsx", "type": "registry:ui", "target": "src/components/sdk/spatial-button.tsx" }
+      ]
+    },
+    {
+      "name": "spatial-tabs",
+      "type": "registry:ui",
+      "title": "Spatial Tabs",
+      "description": "FLIP-animated tabs with ReactiveBus state isolation and WCAG 2.2 AA Roving Tabindex.",
+      "dependencies": ["@lexsank/core-bus", "@lexsank/core-kinematics", "@lexsank/core-a11y"],
+      "files": [
+        { "path": "src/components/tabs/spatial-tabs.tsx", "type": "registry:ui", "target": "src/components/sdk/spatial-tabs.tsx" }
+      ]
+    },
+    {
+      "name": "spatial-dialog",
+      "type": "registry:ui",
+      "title": "Spatial Dialog",
+      "description": "Interruptible spring modal with LIFO FocusTrapStack and SpatialSurface overlay elevation.",
+      "dependencies": ["@lexsank/core-kinematics", "@lexsank/core-a11y"],
+      "files": [
+        { "path": "src/components/dialog/spatial-dialog.tsx", "type": "registry:ui", "target": "src/components/sdk/spatial-dialog.tsx" },
+        { "path": "src/primitives/focus-trap-portal.tsx", "type": "registry:ui", "target": "src/components/sdk/focus-trap-portal.tsx" }
+      ]
+    }
+  ]
+}

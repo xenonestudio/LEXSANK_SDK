@@ -1,0 +1,26 @@
+{
+  "name": "@lexsank/adapter-persistence",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@lexsank/core-canonical": "0.2.0",
+    "@lexsank/core-crypto": "0.2.0",
+    "@lexsank/core-kernel": "0.2.0",
+    "@lexsank/core-resilience": "0.2.0",
+    "@lexsank/core-telemetry": "0.2.0",
+    "@lexsank/core-time": "0.2.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  }
+}

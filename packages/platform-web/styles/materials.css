@@ -1,0 +1,121 @@
+/* LexSank - lexsank@lexsank.xyz - http://lexsank.xyz */
+/* Creado: 2026-12-15 | Editado: 2026-12-15 */
+
+@layer utilities {
+  /* Stochastic 128x128 SVG fractal grain (0 external network requests, prevents banding) */
+  .sdk-material-grain {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 128 128' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.018'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 128px 128px;
+  }
+
+  /* Z0: Base Canvas */
+  .sdk-surface-canvas {
+    background-color: var(--color-surface-canvas);
+  }
+
+  /* Z1: Sunken Cavity */
+  .sdk-surface-sunken {
+    background-color: var(--color-surface-sunken);
+    box-shadow:
+      inset 0 1px 2px 0 oklch(0 0 0 / 0.28),
+      0 1px 0 0 oklch(1 0 0 / 0.05);
+  }
+
+  /* Z2: Raised Surface with zenith specular rim + two-stage ambient occlusion */
+  .sdk-surface-raised {
+    background-color: var(--color-surface-raised);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.08),
+      0 1px 2px 0 oklch(0 0 0 / 0.24),
+      0 4px 12px -2px oklch(0 0 0 / 0.18);
+  }
+
+  /* Z3: Floating Calibrated Frosted Glass */
+  .sdk-surface-floating {
+    background-color: var(--color-surface-floating);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.14),
+      inset 0 0 0 1px oklch(1 0 0 / 0.06),
+      0 12px 32px -4px oklch(0 0 0 / 0.36),
+      0 4px 8px -2px oklch(0 0 0 / 0.22);
+  }
+
+  /* Z4: Modal Overlay Glass */
+  .sdk-surface-overlay {
+    background-color: var(--color-surface-overlay);
+    backdrop-filter: blur(32px) saturate(150%);
+    -webkit-backdrop-filter: blur(32px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.18),
+      inset 0 0 0 1px oklch(1 0 0 / 0.08),
+      0 24px 56px -12px oklch(0 0 0 / 0.55),
+      0 8px 20px -4px oklch(0 0 0 / 0.32);
+  }
+
+  /* Z5: Top Command / Toast Layer */
+  .sdk-surface-top {
+    background-color: var(--color-surface-top);
+    backdrop-filter: blur(48px) saturate(160%);
+    -webkit-backdrop-filter: blur(48px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.22),
+      inset 0 0 0 1px oklch(1 0 0 / 0.10),
+      0 32px 64px -12px oklch(0 0 0 / 0.62),
+      0 12px 24px -4px oklch(0 0 0 / 0.36);
+  }
+}
+
+@keyframes sdk-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sdk-skeleton-shimmer::before {
+    animation: none;
+  }
+}
+
+/* === Adaptive GPU Performance Profiles (high | balanced | low) === */
+[data-sdk-performance="balanced"] .sdk-surface-floating,
+[data-sdk-performance="balanced"] .sdk-surface-overlay,
+[data-sdk-performance="balanced"] .sdk-surface-top {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+[data-sdk-performance="low"] .sdk-surface-floating,
+[data-sdk-performance="low"] .sdk-surface-overlay,
+[data-sdk-performance="low"] .sdk-surface-top {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.10);
+}
+
+[data-sdk-performance="low"] .sdk-surface-raised {
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.08);
+}
+
+[data-sdk-performance="low"] .sdk-material-grain {
+  background-image: none;
+}
+
+/* Progressive enhancement fallback when backdrop-filter is unsupported */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sdk-surface-floating,
+  .sdk-surface-overlay,
+  .sdk-surface-top {
+    background-color: oklch(0.22 0.015 260 / 0.96);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.20),
+      inset 0 0 0 1px oklch(1 0 0 / 0.12),
+      0 16px 32px -8px oklch(0 0 0 / 0.45);
+  }
+}

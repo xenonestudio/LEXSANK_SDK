@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lexsank.xyz/schemas/core-tokens-2025.10.schema.json",
+  "title": "LexSank W3C Design Tokens 2025.10 Schema",
+  "description": "Strict schema for OKLCH colors, spring physics, spatial surfaces, radii, and fluid typography.",
+  "type": "object",
+  "defs": {},
+  "$defs": {
+    "oklchColor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["l", "c", "h"],
+      "properties": {
+        "l": { "type": "number", "minimum": 0, "maximum": 1 },
+        "c": { "type": "number", "minimum": 0, "maximum": 0.4 },
+        "h": { "type": "number", "minimum": 0, "maximum": 360 },
+        "alpha": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 }
+      }
+    },
+    "colorToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": { "const": "color" },
+        "$value": { "$ref": "#/$defs/oklchColor" },
+        "$description": { "type": "string" }
+      }
+    },
+    "springToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": { "const": "spring" },
+        "$value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stiffness", "damping", "mass"],
+          "properties": {
+            "stiffness": { "type": "number", "exclusiveMinimum": 0 },
+            "damping": { "type": "number", "exclusiveMinimum": 0 },
+            "mass": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "$description": { "type": "string" }
+      }
+    },
+    "dimensionToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": { "const": "dimension" },
+        "$value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit"],
+          "properties": {
+            "value": { "type": "number" },
+            "unit": { "enum": ["px", "rem", "dp"] }
+          }
+        },
+        "$description": { "type": "string" }
+      }
+    },
+    "fluidTypographyToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": { "const": "fluidTypography" },
+        "$value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minRem", "preferredVw", "maxRem", "lineHeight", "letterSpacingEm"],
+          "properties": {
+            "minRem": { "type": "number", "exclusiveMinimum": 0 },
+            "preferredVw": { "type": "number", "exclusiveMinimum": 0 },
+            "maxRem": { "type": "number", "exclusiveMinimum": 0 },
+            "lineHeight": { "type": "number", "exclusiveMinimum": 0 },
+            "letterSpacingEm": { "type": "number" }
+          }
+        },
+        "$description": { "type": "string" }
+      }
+    },
+    "spatialSurfaceToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": { "const": "spatialSurface" },
+        "$value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "elevationPx",
+            "backdropBlurPx",
+            "ambientOcclusionAlpha",
+            "ambientOcclusionSpreadPx",
+            "specularDeltaL",
+            "specularMode",
+            "backgroundDark",
+            "backgroundLight"
+          ],
+          "properties": {
+            "level": { "enum": ["canvas", "sunken", "raised", "floating", "overlay", "top"] },
+            "elevationPx": { "type": "number", "minimum": -8, "maximum": 64 },
+            "backdropBlurPx": { "type": "number", "minimum": 0, "maximum": 96 },
+            "ambientOcclusionAlpha": { "type": "number", "minimum": 0, "maximum": 1 },
+            "ambientOcclusionSpreadPx": { "type": "number", "minimum": 0, "maximum": 96 },
+            "specularDeltaL": { "type": "number", "minimum": 0, "maximum": 0.4 },
+            "specularMode": { "enum": ["none", "bottom-inset", "top-inset", "perimeter-gradient", "full-border", "dynamic-pointer"] },
+            "backgroundDark": { "$ref": "#/$defs/oklchColor" },
+            "backgroundLight": { "$ref": "#/$defs/oklchColor" }
+          }
+        },
+        "$description": { "type": "string" }
+      }
+    }
+  }
+}

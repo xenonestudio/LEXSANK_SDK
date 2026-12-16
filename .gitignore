@@ -1,0 +1,21 @@
+# LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
+# Creado: 2026-12-15 | Editado: 2026-12-15
+
+node_modules/
+dist/
+dist-tests/
+build/
+coverage/
+test-results/
+playwright-report/
+.antigravity/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.gradle/
+.idea/
+*.iml

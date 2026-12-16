@@ -1,0 +1,30 @@
+{
+  "version": "2025.10",
+  "description": "Canonical Z0-Z5 Obsidian Slate / Alabaster Daylight OKLCH baselines (UI Kit Part 1)",
+  "surfaces": {
+    "canvas": {
+      "dark": { "l": 0.135, "c": 0.01, "h": 260, "alpha": 1 },
+      "light": { "l": 0.965, "c": 0.004, "h": 255, "alpha": 1 }
+    },
+    "sunken": {
+      "dark": { "l": 0.105, "c": 0.008, "h": 260, "alpha": 1 },
+      "light": { "l": 0.935, "c": 0.006, "h": 255, "alpha": 1 }
+    },
+    "raised": {
+      "dark": { "l": 0.175, "c": 0.012, "h": 260, "alpha": 1 },
+      "light": { "l": 0.992, "c": 0.002, "h": 255, "alpha": 1 }
+    },
+    "floating": {
+      "dark": { "l": 0.215, "c": 0.015, "h": 260, "alpha": 0.82 },
+      "light": { "l": 0.995, "c": 0.002, "h": 255, "alpha": 0.84 }
+    },
+    "overlay": {
+      "dark": { "l": 0.245, "c": 0.016, "h": 260, "alpha": 0.88 },
+      "light": { "l": 0.998, "c": 0.001, "h": 255, "alpha": 0.92 }
+    },
+    "top": {
+      "dark": { "l": 0.28, "c": 0.018, "h": 260, "alpha": 0.92 },
+      "light": { "l": 1.0, "c": 0.0, "h": 0, "alpha": 0.96 }
+    }
+  }
+}

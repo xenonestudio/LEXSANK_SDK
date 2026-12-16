@@ -1,0 +1,108 @@
+<!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
+<!-- Creado: 2026-12-15 | Editado: 2026-12-15 -->
+
+# BITÁCORA — LEXSANK_SDK
+
+## 2026-12-15 — Inicialización del Monorepo y Fase 1 (`core-tokens`)
+- **Decisión:** Adoptar monorepo npm workspaces con separación estricta por niveles (`Nivel 0`: `core-tokens`; `Nivel 1`: `core-bus`, `core-kinematics`, `core-a11y`; `Nivel 2`: `platform-web`, `platform-android`; `tooling`).
+- **Archivo base:** Especificación maestra archivada en `docs/specs/01-arquitectura.md`.
+- **Fase 1 (`core-tokens`):** Implementación del esquema W3C Design Tokens 2025.10, primitivas perceptuales OKLCH, derivación algorítmica de estados (`idle`, `hover`, `pressed`, `focus-ring`, `disabled`), superficies espaciales ($Z_0 \dots Z_5$), constantes de resorte y compilador AST determinista a CSS (`@theme`) y Kotlin (`SdkDesignTokens.kt`), con validación Delta-E ($\Delta E_{00} < 1.0$).
+
+## 2026-12-15 — Fase 2 (`core-bus`)
+- **Archivo base:** Especificación archivada en `docs/specs/02-fase-2-core-bus.md`.
+- **Implementación:** `@lexsank/core-bus` con `ReactiveBus` (cola FIFO contra reentrancia, selectores $O(1)$, `Object.freeze` en `devMode`), `createFsmReducer`, `SubscriptionScope` (LIFO + `AbortSignal`) y `MemoryAuditor` (`WeakRef` / `FinalizationRegistry`).
+- **Verificación:** 6/6 pruebas aprobadas (aislamiento de 1,000 eventos, reentrancia FIFO, FSM Overlay, estrés de 10,000 ciclos / 250,000 suscripciones con 0 fugas).
+
+## 2026-12-15 — Fase 3 (`core-kinematics`)
+- **Archivo base:** Especificación archivada en `docs/specs/03-fase-3-core-kinematics.md`.
+- **Implementación:** `@lexsank/core-kinematics` con solucionador analítico exacto de resortes (`stepSpringParticle`, `SPRING_PRESETS`, `retargetParticle`), planificador auto-suspendible (`KinematicScheduler`), motor geométrico FLIP con contra-escala inversa (`FlipTransition`) y óptica espacial gaussiana (`computeOpticalSurface`).
+- **Verificación:** 8/8 pruebas aprobadas (invarianza 60Hz vs 120Hz con $\Delta x < 10^{-12}$, continuidad $C^1$ ante interrupción en vuelo, precisión FLIP `scale * inverseScale === 1`, auto-suspensión en reposo).
+
+## 2026-12-15 — Fases 4 (`core-a11y`) y 5 (`platform-web`)
+- **Archivos base:** Especificaciones archivadas en `docs/specs/04-fase-4-core-a11y.md` y `docs/specs/05-fase-5-platform-web.md`.
+- **Fase 4 (`@lexsank/core-a11y`):** `RovingTabindexEngine` (direccional, RTL, typeahead 650ms, salto de ítems deshabilitados), `FocusTrapStack` LIFO, `buildTabTriggerSemantics`/`buildOverlayTriggerSemantics` y `AccessibilityGovernor` (degradación a `instant`). 6/6 pruebas OK.
+- **Fase 5 (`@lexsank/platform-web`):** `styles/base.css` + `focus-ring.css`, runtime (`useBusSelector`, `useSubscriptionScope`, `useSpringDriver`, `AccessibilityProvider`), primitivas (`SpatialSurface`, `FocusTrapPortal`) y componentes (`SpatialButton`, `SpatialTabs`, `SpatialDialog`). 4/4 pruebas OK (0 re-renders en 500 `pointermove`, bundle compilado `5.92 KB` gzipped < `14.0 KB`).
+
+## 2026-12-15 — Fase 7 (`tooling/benchmarks` y `tooling/visual-regression`)
+- **Archivo base:** Especificación archivada en `docs/specs/07-fase-7-tooling-benchmarks.md`.
+- **Implementación:** `@lexsank/tooling-benchmarks` (puerta Zero-Leak V8 `--expose-gc` con `WeakRef` sobre 10,000 ciclos, invarianza cinemática + presupuesto P95 `< 2.5ms` con 1,000 partículas a 120Hz, analizador de trazas CDP y `SpatialKinematicsBenchmark.kt`) y `@lexsank/tooling-visual-regression` (`computeDeltaE2000`, baselines Z0–Z5 y comparador cruzado Web vs Android).
+- **Verificación:** 6/6 pruebas de Fase 7 aprobadas (0 instancias sobrevivientes tras GC, `maxDeltaE00 = 0 < 1.0`, `typecheck` 0 errores en los 7 paquetes).
+
+## 2026-12-15 — Fase 6 (`platform-android`)
+- **Archivo base:** Especificación archivada en `docs/specs/06-fase-6-platform-android.md`.
+- **Implementación:** Módulo Android Jetpack Compose (`compileSdk 36`, `minSdk 26`, Compose Unstyled, Compose Compiler Metrics) con `GeneratedTokens.kt` sincronizado desde `core-tokens`, runtime (`AndroidReactiveBus`, `AndroidSubscriptionScope`, `AndroidA11yEnvironment`), capas Skia (`SpatialSurface`, `sdkInsetFocusRing`), `FocusTrapBox`, `SpatialButton`, `SpatialTabs` (`LookaheadScope`, 48dp touch targets) y `SpatialModal` (`BackHandler` + `paneTitle`), más tests unitarios JUnit.
+
+## 2026-12-15 — Fase 8 (Empaquetado, Gobernanza SemVer y Adopción — Release Readiness)
+- **Archivo base:** Especificación archivada en `docs/specs/08-fase-8-empaquetado-gobernanza.md`.
+- **Web:** `sideEffects: false` en `core-*`, alias `./styles.css`, capas `@layer sdk.tokens, sdk.base, sdk.components`, `<SdkPortalRoot>` y `packages/platform-web/registry.json` compatible con `shadcn` CLI.
+- **Android:** `packages/platform-android/bom/build.gradle.kts` (`sdk-bom`) y puente `LegacyXmlBridge.kt` (`rememberLegacyXmlColor`) para adopción Strangler Fig.
+- **Gobernanza y CI:** `tooling/release-check/verify-release.mjs`, `docs/api-surface.lock.json` y `.github/workflows/ci-quality-gates.yml`. Pipeline completo `build + typecheck + test (35/35) + release:check` en verde.
+
+## 2026-12-15 — UI Kit Parte 1 (Materiales Físicos, Iluminación Espacial y Superficies)
+- **Archivo base:** Especificación archivada en `docs/specs/ui-kit-01-materiales-superficies.md`.
+- **Calibración OKLCH:** Superficies $Z_0 \dots Z_5$ recalibradas a *Obsidian Slate* (oscuro, $H = 260^\circ$) y *Alabaster Daylight* (claro, $H = 255^\circ$) en `surfaces.tokens.json`, baselines CIEDE2000 y `GeneratedTokens.kt`.
+- **Web y Android:** Nuevo `packages/platform-web/styles/materials.css` (grano estocástico SVG 128px, oclusión en 2 etapas, cristal esmerilado `blur+saturate`), `<SpatialSurface>` con props `grain` y `lightRadius` (`140px`/`240px`), y `MaterialShaders.kt` (`Modifier.sdkSpecularBevel`) en Android.
+- **Verificación:** `build`, `typecheck`, **35/35 pruebas** y `release:check` en verde ($\Delta E_{00} = 0 < 1.0$).
+
+## 2026-12-15 — UI Kit Parte 2 (Geometría Concéntrica, Retículas Bento, Tipografía y Densidad)
+- **Archivo base:** Especificación archivada en `docs/specs/ui-kit-02-geometria-bento-tipografia.md`.
+- **Tokens:** Escala de radios concéntricos (`xs=4, sm=8, md=12, lg=16, xl=24, full=9999`), 8 escalas tipográficas y 4 niveles de contraste textual OKLCH (dark/light) compilados a CSS y Kotlin (`GeneratedTokens.kt`).
+- **Web:** `styles/layout-typography.css` (`Plus Jakarta Sans` + `JetBrains Mono`, `.sdk-bento-grid`, `[data-density="compact|comfortable|spacious"]`, `.sdk-tabular-metric`), `<SdkDensityProvider>` (`resolveConcentricOuterRadius`), `<BentoGrid>` y `<BentoCell>`.
+- **Android:** `BentoGrid.kt` (`BentoSpan`, `BentoRow`, `BentoCell`) y `DensityAndTypography.kt` (`DensityMode`, `SdkDensityMetrics`, `LocalSdkDensity`, `SdkTypography` con `fontFeatureSettings = "tnum"`).
+- **Verificación:** `build`, `typecheck`, **35/35 pruebas**, `release:lock` y `release:check` en verde.
+
+## 2026-12-15 — UI Kit Partes 3 y 4 (Controles Interactivos, Navegación Espacial y Contenedores Flotantes)
+- **Archivos base:** Especificaciones archivadas en `docs/specs/ui-kit-03-primitivas-controles.md` y `docs/specs/ui-kit-04-navegacion-flotantes.md`.
+- **Parte 3 (Controles):** Actualizado `SpatialButton` (`primary|secondary|ghost|danger`, `loading`, `0.965` snappy squash, hit-slop táctil) y creados `SpatialInput` (`surface.sunken`, slots, `aria-invalid`/`aria-describedby`), `SpatialSwitch`, `SpatialCheckbox` (trazo SVG animado + `mixed`), `SpatialSlider` y `SpatialBadge` en Web + `SpatialButton.kt` / `SpatialControls.kt` en Android.
+- **Parte 4 (Navegación y Flotantes):** Creados `FloatingDock` (magnificación gaussiana por resorte + exclusión mutua `hidden` + `safe-area-inset-bottom`), `FloatingNavbar` (cinemática vinculada a velocidad de scroll), `SpatialCommandPalette` ($Z_5$, `top: 18vh`, `RovingTabindexEngine`) en Web + `SpatialBottomSheet.kt` (gestos, rubber-banding logarítmico, `WindowInsets.navigationBars`) y `FloatingDock.kt` en Android.
+- **Verificación:** `build`, `typecheck`, **38/38 pruebas** (bundle completo `@lexsank/platform-web`: **11.19 KB gzipped** < `14.0 KB`, 0 re-renders), `release:lock` y `release:check` en verde.
+
+## 2026-12-15 — UI Kit Parte 5 (Visualización de Datos, Estados de Carga y Feedback Espacial)
+- **Archivo base:** Especificación archivada en `docs/specs/ui-kit-05-datos-feedback.md`.
+- **Web:** Keyframes `@keyframes sdk-shimmer` (con soporte `prefers-reduced-motion`) en `styles/materials.css`, `SpatialToastStack` (apilamiento 3D $Z_5$, expansión en abanico, auto-descarte 4.5s pausable), `SpatialSkeleton` (`aria-busy`, `CLS = 0`), `SpatialEmptyState` y `SpatialDataTable` (ordenamiento `aria-sort`, cifras tabulares alineadas a la derecha, multi-selección + barra flotante $Z_5$).
+- **Android:** `SpatialFeedback.kt` (`SpatialSkeleton` en fase `Draw` con respeto a `prefersReducedMotion` y `SpatialEmptyState`).
+- **Verificación:** `build`, `typecheck`, **39/39 pruebas** (núcleo **6.09 KB** / UI Kit completo **13.49 KB** gzipped `< 14.0 KB`, 0 re-renders), `release:lock` y `release:check` en verde.
+
+## 2026-12-15 — Instalación de `GEMINI.md` y Sincronización Final de Resortes
+- **Reglas del proyecto:** Instalado `GEMINI.md` en la raíz del monorepo con las 6 restricciones arquitectónicas inviolables para Antigravity.
+- **Sincronización física:** Constantes de resorte en `core-tokens/primitives/physics.tokens.json` alineadas exactamente con `core-kinematics` y `GEMINI.md` (`snappy: 500/35`, `fluid: 320/32`, `spatial: 260/32.25`, `elastic: 420/22`) y resincronizadas a `tokens.generated.css` y `GeneratedTokens.kt`.
+
+## 2026-12-15 — Manual de Ingeniería y `computeMagneticPull`
+- **Manual:** Instalado en `docs/ENGINEERING_MANUAL.md`.
+- **Nueva función pura:** `packages/core-kinematics/src/spatial-magnet.ts` (`computeMagneticPull` con singleton congelado zero-allocation fuera de rango) + `spatial-magnet.spec.ts`.
+- **Verificación:** `@lexsank/core-kinematics` **10/10 pruebas OK** (41/41 en el monorepo) y `release:check` PASS.
+
+## 2026-12-15 — Endurecimiento de Producción (RTL, IME, Touch Cleanup y `SdkDevToolsProvider`)
+- **Guía operativa:** Instalada en `docs/PRODUCTION_CONSIDERATIONS.md`.
+- **Cinemática y óptica:** Añadido `KinematicScheduler.setTimeScale(scale)` (cámara lenta para DevTools) y soporte `isRtl` en `computeOpticalSurface`.
+- **Web:** Limpieza automática de `--pointer-x`/`--pointer-y` en `pointerup`/`pointercancel` táctiles en `SpatialSurface`, protección `IME` (`compositionstart`/`compositionend`) en `SpatialCommandPalette` y nuevo `<SdkDevToolsProvider enabled>` con inicialización perezosa SSR-safe.
+- **Verificación:** **42/42 pruebas OK** en el monorepo y `release:check` PASS.
+
+## 2026-12-15 — Manual de APIs y Seguridad End-to-End + Remediación CVE
+- **Manual:** Instalado en `docs/API_AND_SECURITY_MANUAL.md`.
+- **Seguridad y API:** Añadidos `redactSensitivePayload` (`core-bus`), `SdkInvariantError` / `sanitizeSpringParameters` (`core-kinematics`), `useControllableState`, `applySafeOklchToken` / `isValidOklchCssValue` y `requireTrustedEvent` en `SpatialButton` (`platform-web`).
+- **Auditoría y Supply Chain:** Escaneo anti-XSS/inyección y verificación de 0 dependencias externas en `core-*` añadidos a `tooling/release-check/verify-release.mjs` + `npm audit --audit-level=high` en CI. Remediada vulnerabilidad crítica actualizando `happy-dom` a `^21.0.4` (`0 vulnerabilities`).
+- **Verificación:** **46/46 pruebas OK**, `release:check` PASS, `npm audit`: **0 vulnerabilidades**.
+
+## 2026-12-15 — Workflows del Workspace (`.agents/skills/`) y Perfiles GPU `balanced`/`low`
+- **Skills de workspace creadas:** `sdk-new-component`, `sdk-perf-audit` y `sdk-release-audit` bajo `.agents/skills/` adaptadas a los scripts y rutas de `LEXSANK_SDK`.
+- **Contención GPU Web:** Añadidas reglas `[data-sdk-performance="balanced"]` y `[data-sdk-performance="low"]` en `packages/platform-web/styles/materials.css` (desactivando `backdrop-filter`, grano SVG y sombras multicapa en perfil `low`).
+
+## 2026-12-15 — Manual de Rendimiento Extremo (120 FPS), Retrocompatibilidad y `PerformanceGovernor`
+- **Manual:** Instalado en `docs/PERFORMANCE_AND_STANDARDS_MANUAL.md`.
+- **Núcleo (`@lexsank/core-kinematics`):** Implementado `PerformanceGovernor` (ring buffer `Float64Array` zero-GC + `p95` + histéresis con *cooldown* para perfiles `high | balanced | low`) + pruebas unitarias.
+- **Web y Android:** Pausa automática de `useSpringDriver` cuando `document.visibilityState === 'hidden'`, fallback progresivo `@supports not (backdrop-filter: blur(1px))` en `materials.css`, `minSdk = 24` y detección `PowerManager.isPowerSaveMode` en `A11yEnvironment.kt`.
+- **Verificación:** `typecheck` 0 errores en los 7 paquetes, **47/47 pruebas OK** y `release:check` PASS.
+
+## 2026-12-15 — Refactor A & B (Paridad de Tokens, Scheduler Único, Fix `useSpringDriver` y Split de `SpatialTabs`)
+- **A (Single Source of Truth):** Añadido `tooling/visual-regression/src/token-parity.spec.ts` (verifica paridad exacta `SPRING_PRESETS` vs `physics.tokens.json`), añadidos tokens `badge.*` a `colors.tokens.json` y migrados todos los `oklch(...)` cromáticos de `platform-web` a variables CSS de `core-tokens` + guard estático en `verify-release.mjs`.
+- **B (Scheduler y SRP):** Corregido bug de re-registro en `useSpringDriver` (al volver de reposo `isAtRest -> true`, ahora vuelve a registrarse en `getWebScheduler()` y soporta callback discreto `onRest`), unificado `FloatingDock` y `SpatialTabsList` sobre `getWebScheduler()`, movido `setShouldRender(false)` de `SpatialDialog` a `onRest`, y dividido `spatial-tabs.tsx` (321 líneas) en 4 módulos SRP `< 130` líneas (`tabs-state.ts`, `tabs-list.tsx`, `tabs-trigger.tsx`, `spatial-tabs.tsx`).
+- **Verificación:** `build`, `typecheck`, **49/49 pruebas OK**, `release:check` PASS y `npm audit` 0 vulnerabilidades.
+
+## 2026-12-15 — Bloques C y D (Tailwind v4 Build Real, Sandbox Web + Playwright/axe-core + Job Android CI)
+- **Bloque C (Web Real):** Instalados `tailwindcss` v4.3.5 + `@tailwindcss/cli` en `platform-web` generando `dist/styles.css` (`8.24 KB` gzipped) con utilidades `.sdk-text-*` para temas dark/light; creado `apps/web-sandbox` (Vite + React 19) + suite E2E `e2e/sdk-browser-gates.spec.ts` (Playwright Chromium + `@axe-core/playwright` + CDP Tracing).
+- **Bugs reales detectados y corregidos por Chromium + axe-core:**
+  1. `accent.primary` (`L=0.62`) daba contraste `3.71:1` sobre blanco $\rightarrow$ recalibrado a `L=0.54` (`>= 4.5:1` WCAG 2.2 AA) y `semantic.danger` a `L=0.53`, resincronizado a `GeneratedTokens.kt`.
+  2. Pequeño shift inicial (`CLS = 0.00007`) en `<SpatialTabsList>` $\rightarrow$ migrado a `useIsomorphicLayoutEffect` logrando **CLS = 0.000**.
+- **Bloque D (Android CI):** Añadidos jobs `web-browser-e2e` y `android-quality-gates` (JDK 17, Android SDK, Gradle 8.13, `testDebugUnitTest` + upload de `compose_metrics`) en `.github/workflows/ci-quality-gates.yml`.
+- **Verificación:** Playwright Chromium **2/2 PASS** (`axe-core` 0 violaciones críticas/serias, `CLS = 0`, 0 re-renders, CDP P95 `<= 2.5ms`), **49/49** tests unitarios/estrés OK, `release:check` PASS y `npm audit` **0 vulnerabilidades**.

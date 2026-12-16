@@ -1,0 +1,88 @@
+{
+  "$schema": "../schema/tokens.schema.json",
+  "color": {
+    "accent": {
+      "primary": {
+        "$type": "color",
+        "$value": { "l": 0.54, "c": 0.21, "h": 260, "alpha": 1 },
+        "$description": "Primary brand interactive accent in perceptual OKLCH (WCAG AA >= 4.5:1 with white text)"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": { "l": 0.58, "c": 0.14, "h": 210, "alpha": 1 },
+        "$description": "Secondary interactive accent"
+      }
+    },
+    "semantic": {
+      "success": {
+        "$type": "color",
+        "$value": { "l": 0.64, "c": 0.15, "h": 152, "alpha": 1 },
+        "$description": "Positive confirmation state"
+      },
+      "warning": {
+        "$type": "color",
+        "$value": { "l": 0.74, "c": 0.15, "h": 78, "alpha": 1 },
+        "$description": "Caution / elevated attention state"
+      },
+      "danger": {
+        "$type": "color",
+        "$value": { "l": 0.53, "c": 0.21, "h": 25, "alpha": 1 },
+        "$description": "Destructive / critical error state (WCAG AA >= 4.5:1 with white text)"
+      }
+    },
+    "badge": {
+      "neutralBg": { "$type": "color", "$value": { "l": 0.24, "c": 0.01, "h": 260, "alpha": 1 }, "$description": "Neutral badge surface (dark)" },
+      "neutralFg": { "$type": "color", "$value": { "l": 0.84, "c": 0.008, "h": 260, "alpha": 1 }, "$description": "Neutral badge text (dark)" },
+      "infoBg": { "$type": "color", "$value": { "l": 0.24, "c": 0.06, "h": 250, "alpha": 1 }, "$description": "Info badge surface (dark)" },
+      "infoFg": { "$type": "color", "$value": { "l": 0.78, "c": 0.14, "h": 250, "alpha": 1 }, "$description": "Info badge text / toast accent (dark)" },
+      "successBg": { "$type": "color", "$value": { "l": 0.24, "c": 0.065, "h": 155, "alpha": 1 }, "$description": "Success badge surface (dark)" },
+      "successFg": { "$type": "color", "$value": { "l": 0.78, "c": 0.15, "h": 155, "alpha": 1 }, "$description": "Success badge text / toast accent (dark)" },
+      "warningBg": { "$type": "color", "$value": { "l": 0.26, "c": 0.075, "h": 75, "alpha": 1 }, "$description": "Warning badge surface (dark)" },
+      "warningFg": { "$type": "color", "$value": { "l": 0.82, "c": 0.155, "h": 75, "alpha": 1 }, "$description": "Warning badge text / toast accent (dark)" },
+      "dangerBg": { "$type": "color", "$value": { "l": 0.24, "c": 0.075, "h": 25, "alpha": 1 }, "$description": "Danger badge surface (dark)" },
+      "dangerFg": { "$type": "color", "$value": { "l": 0.78, "c": 0.165, "h": 25, "alpha": 1 }, "$description": "Danger badge text / error message / toast accent (dark)" }
+    },
+    "text": {
+      "darkPrimary": {
+        "$type": "color",
+        "$value": { "l": 0.96, "c": 0.005, "h": 260, "alpha": 1 },
+        "$description": "WCAG AAA (>=13.5:1) primary text on dark surfaces"
+      },
+      "darkSecondary": {
+        "$type": "color",
+        "$value": { "l": 0.74, "c": 0.01, "h": 260, "alpha": 1 },
+        "$description": "WCAG AA+ (>=6.8:1) secondary text on dark surfaces"
+      },
+      "darkTertiary": {
+        "$type": "color",
+        "$value": { "l": 0.55, "c": 0.01, "h": 260, "alpha": 1 },
+        "$description": "WCAG AA (>=4.5:1) placeholders, timestamps, and hints on dark surfaces"
+      },
+      "darkDisabled": {
+        "$type": "color",
+        "$value": { "l": 0.4, "c": 0.006, "h": 260, "alpha": 1 },
+        "$description": "Disabled controls text on dark surfaces"
+      },
+      "lightPrimary": {
+        "$type": "color",
+        "$value": { "l": 0.16, "c": 0.01, "h": 255, "alpha": 1 },
+        "$description": "WCAG AAA (>=13.5:1) primary text on light surfaces"
+      },
+      "lightSecondary": {
+        "$type": "color",
+        "$value": { "l": 0.42, "c": 0.012, "h": 255, "alpha": 1 },
+        "$description": "WCAG AA+ (>=6.8:1) secondary text on light surfaces"
+      },
+      "lightTertiary": {
+        "$type": "color",
+        "$value": { "l": 0.56, "c": 0.01, "h": 255, "alpha": 1 },
+        "$description": "WCAG AA (>=4.5:1) placeholders, timestamps, and hints on light surfaces"
+      },
+      "lightDisabled": {
+        "$type": "color",
+        "$value": { "l": 0.7, "c": 0.006, "h": 255, "alpha": 1 },
+        "$description": "Disabled controls text on light surfaces"
+      }
+    }
+  }
+}

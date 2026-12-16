@@ -1,0 +1,28 @@
+{
+  "name": "@lexsank/web-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive Web sandbox & Playwright/axe-core/CDP E2E verification harness for LEXSANK_SDK",
+  "author": "LexSank <lexsank@lexsank.xyz> (http://lexsank.xyz)",
+  "type": "module",
+  "dependencies": {
+    "@lexsank/platform-web": "0.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.52.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "vite": "^6.3.5"
+  },
+  "scripts": {
+    "dev": "vite --port 4173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:e2e": "playwright test"
+  }
+}

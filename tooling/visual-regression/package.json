@@ -1,0 +1,17 @@
+{
+  "name": "@lexsank/tooling-visual-regression",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Perceptual CIEDE2000 (Delta-E < 1.0) cross-platform visual regression suite (Web OKLCH vs Android Oklab)",
+  "author": "LexSank <lexsank@lexsank.xyz> (http://lexsank.xyz)",
+  "type": "module",
+  "dependencies": {
+    "@lexsank/core-kinematics": "0.1.0",
+    "@lexsank/core-tokens": "0.1.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test ./dist/*.spec.js"
+  }
+}

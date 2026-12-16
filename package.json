@@ -1,0 +1,35 @@
+{
+  "name": "@lexsank/sdk-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LexSank Reactive & Kinematic Multiplatform Design SDK (Web & Android)",
+  "author": "LexSank <lexsank@lexsank.xyz> (http://lexsank.xyz)",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "packages/level-0/*",
+    "packages/level-1/*",
+    "packages/adapters/*",
+    "tooling/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "tokens:validate": "npm --workspace=@lexsank/core-tokens run validate",
+    "tokens:build": "npm --workspace=@lexsank/core-tokens run build:tokens",
+    "build": "npm --workspaces --if-present run build",
+    "build:v020": "tsc -b packages/level-0/core-canonical packages/level-0/core-time packages/level-0/core-kernel packages/level-0/core-crypto packages/level-0/core-patterns packages/level-0/core-resilience packages/level-1/core-auth packages/level-1/core-rbac packages/level-1/core-profile packages/level-1/core-currency packages/level-1/core-relations packages/level-1/core-address packages/level-1/core-telemetry packages/level-1/core-notifications packages/level-1/core-layout packages/level-1/core-identity-media packages/level-1/core-face-mapping packages/level-1/core-transport packages/level-1/core-p2p packages/level-1/core-audit packages/adapters/persistence packages/adapters/sockets-web packages/adapters/sockets-node packages/adapters/app-shell",
+    "audit:arch": "node ./scripts/audit-governance.mjs",
+    "verify:all": "node ./scripts/audit-governance.mjs && node ./scripts/tests/verify-v020.mjs && node ./scripts/tests/stress-chaos-security-v020.mjs && node ./scripts/tests/verify-persistence.mjs && node ./scripts/tests/verify-p2p-transport.mjs && node ./scripts/tests/verify-telemetry-audit.mjs",
+    "typecheck": "npm --workspaces --if-present run typecheck",
+    "test": "npm --workspaces --if-present run test",
+    "release:check": "node ./tooling/release-check/verify-release.mjs",
+    "release:lock": "node ./tooling/release-check/verify-release.mjs --update-lock"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

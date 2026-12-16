@@ -1,0 +1,109 @@
+{
+  "name": "@lexsank/platform-web",
+  "version": "0.1.0",
+  "description": "Level 2 React 19 / Web implementation of LexSank Design SDK (zero re-render kinematics, Tailwind v4 CSS-first, WAI-ARIA)",
+  "author": "LexSank <lexsank@lexsank.xyz> (http://lexsank.xyz)",
+  "type": "module",
+  "sideEffects": [
+    "./styles/*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./surface": {
+      "types": "./dist/primitives/spatial-surface.d.ts",
+      "import": "./dist/primitives/spatial-surface.js"
+    },
+    "./button": {
+      "types": "./dist/components/button/spatial-button.d.ts",
+      "import": "./dist/components/button/spatial-button.js"
+    },
+    "./tabs": {
+      "types": "./dist/components/tabs/spatial-tabs.d.ts",
+      "import": "./dist/components/tabs/spatial-tabs.js"
+    },
+    "./dialog": {
+      "types": "./dist/components/dialog/spatial-dialog.d.ts",
+      "import": "./dist/components/dialog/spatial-dialog.js"
+    },
+    "./input": {
+      "types": "./dist/components/input/spatial-input.d.ts",
+      "import": "./dist/components/input/spatial-input.js"
+    },
+    "./switch": {
+      "types": "./dist/components/switch/spatial-switch.d.ts",
+      "import": "./dist/components/switch/spatial-switch.js"
+    },
+    "./checkbox": {
+      "types": "./dist/components/checkbox/spatial-checkbox.d.ts",
+      "import": "./dist/components/checkbox/spatial-checkbox.js"
+    },
+    "./slider": {
+      "types": "./dist/components/slider/spatial-slider.d.ts",
+      "import": "./dist/components/slider/spatial-slider.js"
+    },
+    "./badge": {
+      "types": "./dist/components/badge/spatial-badge.d.ts",
+      "import": "./dist/components/badge/spatial-badge.js"
+    },
+    "./dock": {
+      "types": "./dist/components/navigation/floating-dock.d.ts",
+      "import": "./dist/components/navigation/floating-dock.js"
+    },
+    "./navbar": {
+      "types": "./dist/components/navigation/floating-navbar.d.ts",
+      "import": "./dist/components/navigation/floating-navbar.js"
+    },
+    "./command": {
+      "types": "./dist/components/command/spatial-command-palette.d.ts",
+      "import": "./dist/components/command/spatial-command-palette.js"
+    },
+    "./toast": {
+      "types": "./dist/components/feedback/spatial-toast-stack.d.ts",
+      "import": "./dist/components/feedback/spatial-toast-stack.js"
+    },
+    "./skeleton": {
+      "types": "./dist/components/feedback/spatial-skeleton.d.ts",
+      "import": "./dist/components/feedback/spatial-skeleton.js"
+    },
+    "./table": {
+      "types": "./dist/components/data/spatial-data-table.d.ts",
+      "import": "./dist/components/data/spatial-data-table.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./styles/raw.css": "./styles/base.css",
+    "./styles/base.css": "./styles/base.css",
+    "./styles/materials.css": "./styles/materials.css",
+    "./styles/layout-typography.css": "./styles/layout-typography.css",
+    "./styles/focus-ring.css": "./styles/focus-ring.css"
+  },
+  "dependencies": {
+    "@lexsank/core-a11y": "0.1.0",
+    "@lexsank/core-bus": "0.1.0",
+    "@lexsank/core-kinematics": "0.1.0",
+    "@lexsank/core-tokens": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.2.0",
+    "react-dom": ">=18.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "happy-dom": "^21.0.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i ./styles/base.css -o ./dist/styles.css --minify",
+    "build": "tsc -p tsconfig.json && npm run build:css",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test ./dist-tests/__tests__/*.spec.js"
+  }
+}

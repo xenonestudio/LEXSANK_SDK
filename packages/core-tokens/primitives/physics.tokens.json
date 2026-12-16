@@ -1,0 +1,67 @@
+{
+  "$schema": "../schema/tokens.schema.json",
+  "spring": {
+    "snappy": {
+      "$type": "spring",
+      "$value": { "stiffness": 500, "damping": 35, "mass": 1 },
+      "$description": "Fast, crisp micro-interactions (zeta ~ 0.78: buttons, switches, tab pills)"
+    },
+    "fluid": {
+      "$type": "spring",
+      "$value": { "stiffness": 320, "damping": 32, "mass": 1 },
+      "$description": "Smooth shared-layout FLIP transitions (zeta ~ 0.89: menus, accordions, toasts)"
+    },
+    "spatial": {
+      "$type": "spring",
+      "$value": { "stiffness": 260, "damping": 32.25, "mass": 1 },
+      "$description": "Critically damped modals, sheets, and Bento FLIP expansion (zeta = 1.00)"
+    },
+    "elastic": {
+      "$type": "spring",
+      "$value": { "stiffness": 420, "damping": 22, "mass": 1 },
+      "$description": "Expressive micro-interactions and validation badges (zeta ~ 0.54)"
+    }
+  },
+  "radius": {
+    "xs": { "$type": "dimension", "$value": { "value": 4, "unit": "px" } },
+    "sm": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } },
+    "md": { "$type": "dimension", "$value": { "value": 12, "unit": "px" } },
+    "lg": { "$type": "dimension", "$value": { "value": 16, "unit": "px" } },
+    "xl": { "$type": "dimension", "$value": { "value": 24, "unit": "px" } },
+    "full": { "$type": "dimension", "$value": { "value": 9999, "unit": "px" } }
+  },
+  "typography": {
+    "display": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 1.75, "preferredVw": 3.0, "maxRem": 2.25, "lineHeight": 1.12, "letterSpacingEm": -0.03 }
+    },
+    "h1": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 1.25, "preferredVw": 2.0, "maxRem": 1.5, "lineHeight": 1.2, "letterSpacingEm": -0.022 }
+    },
+    "h2": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 1.0, "preferredVw": 1.5, "maxRem": 1.125, "lineHeight": 1.3, "letterSpacingEm": -0.015 }
+    },
+    "body": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 0.875, "preferredVw": 1.0, "maxRem": 0.875, "lineHeight": 1.45, "letterSpacingEm": -0.005 }
+    },
+    "label": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 0.8125, "preferredVw": 0.9, "maxRem": 0.8125, "lineHeight": 1.25, "letterSpacingEm": 0 }
+    },
+    "caption": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 0.75, "preferredVw": 0.85, "maxRem": 0.75, "lineHeight": 1.35, "letterSpacingEm": 0.01 }
+    },
+    "overline": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 0.6875, "preferredVw": 0.8, "maxRem": 0.6875, "lineHeight": 1.2, "letterSpacingEm": 0.06 }
+    },
+    "metric": {
+      "$type": "fluidTypography",
+      "$value": { "minRem": 1.5, "preferredVw": 2.2, "maxRem": 1.75, "lineHeight": 1.1, "letterSpacingEm": -0.02 }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@lexsank/app-shell",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@lexsank/core-audit": "0.2.0",
+    "@lexsank/core-kernel": "0.2.0",
+    "@lexsank/core-telemetry": "0.2.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  }
+}

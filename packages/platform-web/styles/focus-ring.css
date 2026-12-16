@@ -1,0 +1,13 @@
+/* LexSank - lexsank@lexsank.xyz - http://lexsank.xyz */
+/* Creado: 2026-12-15 | Editado: 2026-12-15 */
+
+@layer utilities {
+  /* Inset focus ring immune to overflow: hidden clipping */
+  .sdk-focus-ring[data-focus-visible="true"],
+  .sdk-focus-ring:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px var(--color-surface-canvas),
+      inset 0 0 0 3px var(--color-accent-primary-focus-ring);
+  }
+}
