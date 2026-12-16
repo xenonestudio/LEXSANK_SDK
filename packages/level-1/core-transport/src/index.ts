@@ -536,3 +536,4 @@ export * from "./scheduler.js";
 export * from "./reassembler.js";
 export * from "./stream-accumulator.js";
 export * from "./session-driver.js";
+export * from "./traffic-shaper.js";

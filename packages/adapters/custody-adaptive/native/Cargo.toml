@@ -1,0 +1,26 @@
+# LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
+# Creado: 2026-12-16 | Editado: 2026-12-16
+
+[package]
+name = "lexsank-custody-native"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hmac = "0.12"
+napi = { version = "2", default-features = false, features = ["napi8"] }
+napi-derive = "2"
+region = "3"
+sha2 = "0.10"
+subtle = "2.6"
+zeroize = { version = "1.8", features = ["zeroize_derive"] }
+
+[profile.release]
+lto = true
+opt-level = 3
+codegen-units = 1
+strip = true

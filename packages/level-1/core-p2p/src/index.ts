@@ -340,3 +340,5 @@ export class OptimisticAuditVerifier {
     return ok(verdict);
   }
 }
+
+export * from "./tactical.js";

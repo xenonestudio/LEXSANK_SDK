@@ -38,7 +38,8 @@ const adapterDirs = [
   "packages/adapters/sockets-web",
   "packages/adapters/sockets-node",
   "packages/adapters/app-shell",
-  "packages/adapters/pqc-node"
+  "packages/adapters/pqc-node",
+  "packages/adapters/custody-adaptive"
 ];
 
 const allowedLevel0Names = new Set([

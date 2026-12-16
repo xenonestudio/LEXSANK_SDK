@@ -392,3 +392,52 @@ export interface KeyCustodyProvider {
     context: ExecutionContext
   ): Promise<Result<boolean, KernelError>>;
 }
+
+export type CustodyTier = "tee-enclave" | "rust-mlock" | "software-node";
+
+export type HostingProfile =
+  | "confidential-cloud"
+  | "vps-container"
+  | "shared-hosting"
+  | "serverless"
+  | "local-dev";
+
+export interface AttestationQuote {
+  readonly provider: string;
+  readonly enclaveMeasurement: string;
+  readonly nonce: string;
+  readonly signatureHex: string;
+  readonly issuedAtIso: string;
+}
+
+export interface CustodyCapabilities {
+  readonly tier: CustodyTier;
+  readonly hostingProfile: HostingProfile;
+  readonly memoryLocked: boolean;
+  readonly hardwareAttestation: boolean;
+  readonly pqcSupported: boolean;
+  readonly fallbackReason?: string;
+  readonly attestationQuote?: AttestationQuote;
+}
+
+export interface SecureCustodyProvider extends KeyCustodyProvider {
+  registerManagedSecret(
+    keyId: string,
+    keyVersion: number,
+    secret: Uint8Array,
+    context: ExecutionContext
+  ): Promise<Result<void, KernelError>>;
+  rotateManagedKey(
+    keyId: string,
+    oldVersion: number,
+    context: ExecutionContext
+  ): Promise<Result<void, KernelError>>;
+  getCapabilities(): Promise<Result<CustodyCapabilities, KernelError>>;
+  zeroizeAll(): Promise<Result<void, KernelError>>;
+}
+
+export function zeroizeBytes(buffer: Uint8Array): void {
+  for (let i = 0; i < buffer.length; i++) {
+    buffer[i] = 0;
+  }
+}

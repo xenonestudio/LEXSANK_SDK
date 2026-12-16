@@ -19,7 +19,11 @@ export type AuthErrorCode =
   | "TOKEN_SIGNATURE_INVALID"
   | "VAULT_ENCRYPT_FAILED"
   | "VAULT_DECRYPT_FAILED"
-  | "AUTH_ABORTED";
+  | "AUTH_ABORTED"
+  | "HARDWARE_AUTH_REQUIRED"
+  | "HARDWARE_CHALLENGE_INVALID"
+  | "HARDWARE_ASSERTION_INVALID"
+  | "HARDWARE_CLONE_DETECTED";
 
 export class AuthError extends KernelError {
   public constructor(code: AuthErrorCode, message: string, statusCode = 401, details?: Record<string, unknown>) {
@@ -263,5 +267,258 @@ export class AdaptiveTrustEvaluator {
     }
 
     return ok({ riskScore: boundedScore, decision, reasons });
+  }
+}
+
+export type HardwareAuthFactor = "passkey" | "tpm" | "yubikey";
+export type UserHardwarePolicy = "optional" | "preferred" | "required";
+export type HardwareSignatureAlgorithm = "ES256" | "EdDSA" | "RS256";
+
+export interface HardwareCredentialRecord {
+  readonly credentialId: string;
+  readonly userId: string;
+  readonly factor: HardwareAuthFactor;
+  readonly algorithm: HardwareSignatureAlgorithm;
+  readonly publicKeySpkiBase64: string;
+  readonly signCount: number;
+  readonly requireUserVerification?: boolean;
+  readonly aaguid?: string;
+}
+
+export interface HardwareAuthChallenge {
+  readonly challengeId: string;
+  readonly challengeBase64Url: string;
+  readonly userId: string;
+  readonly rpId: string;
+  readonly issuedAtMs: number;
+  readonly expiresAtMs: number;
+}
+
+export interface HardwareAssertionInput {
+  readonly challengeId: string;
+  readonly credentialId: string;
+  readonly rpId: string;
+  readonly flags: number;
+  readonly signCount: number;
+  readonly signedData: Uint8Array;
+  readonly signature: Uint8Array;
+}
+
+export interface HardwareSignatureVerifier {
+  verify(
+    algorithm: HardwareSignatureAlgorithm,
+    publicKeySpkiBase64: string,
+    signedData: Uint8Array,
+    signature: Uint8Array
+  ): Promise<boolean>;
+}
+
+const FLAG_USER_PRESENT = 0x01;
+const FLAG_USER_VERIFIED = 0x04;
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return globalThis.btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function containsBytes(haystack: Uint8Array, needle: Uint8Array): boolean {
+  if (needle.byteLength === 0 || needle.byteLength > haystack.byteLength) return false;
+  const limit = haystack.byteLength - needle.byteLength;
+  for (let i = 0; i <= limit; i++) {
+    let matched = true;
+    for (let j = 0; j < needle.byteLength; j++) {
+      if (haystack[i + j] !== needle[j]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
+export class HardwareAuthService {
+  private readonly verifier: HardwareSignatureVerifier;
+  private readonly clock: ClockProvider;
+  private readonly challengeTtlMs: number;
+  private readonly maxCredentials: number;
+  private readonly credentials = new Map<string, HardwareCredentialRecord>();
+  private readonly userIndex = new Map<string, Set<string>>();
+  private readonly userPolicies = new Map<string, UserHardwarePolicy>();
+  private readonly challenges: LruTtlCache<HardwareAuthChallenge>;
+
+  public constructor(
+    verifier: HardwareSignatureVerifier,
+    options?: {
+      clock?: ClockProvider;
+      challengeTtlMs?: number;
+      maxChallenges?: number;
+      maxCredentials?: number;
+    }
+  ) {
+    this.verifier = verifier;
+    this.clock = options?.clock ?? new SystemClock();
+    this.challengeTtlMs = Math.max(5_000, options?.challengeTtlMs ?? 120_000);
+    this.maxCredentials = Math.max(1, options?.maxCredentials ?? 10_000);
+    this.challenges = new LruTtlCache<HardwareAuthChallenge>({
+      maxEntries: options?.maxChallenges ?? 4096,
+      defaultTtlMs: this.challengeTtlMs,
+      clock: this.clock
+    });
+  }
+
+  public setUserPolicy(userId: string, policy: UserHardwarePolicy): void {
+    this.userPolicies.set(userId, policy);
+  }
+
+  public getUserPolicy(userId: string): UserHardwarePolicy {
+    return this.userPolicies.get(userId) ?? "optional";
+  }
+
+  public shouldRequireHardwareAuth(userId: string, trustDecision?: TrustDecision): boolean {
+    const policy = this.getUserPolicy(userId);
+    const hasCreds = (this.userIndex.get(userId)?.size ?? 0) > 0;
+    if (policy === "required") return true;
+    if (trustDecision === "step_up" && hasCreds) return true;
+    return false;
+  }
+
+  public registerCredential(
+    record: HardwareCredentialRecord,
+    context: ExecutionContext
+  ): Result<HardwareCredentialRecord, AuthError> {
+    const ctx = assertActiveContext(context);
+    if (!ctx.ok) return err(new AuthError("AUTH_ABORTED", ctx.error.message, 499));
+    if (!record.credentialId.trim() || !record.userId.trim() || !record.publicKeySpkiBase64.trim()) {
+      return err(new AuthError("INVALID_CREDENTIALS", "Invalid hardware credential metadata", 400));
+    }
+    if (!this.credentials.has(record.credentialId) && this.credentials.size >= this.maxCredentials) {
+      return err(new AuthError("INVALID_CREDENTIALS", "Hardware credential store capacity exceeded", 429));
+    }
+    this.credentials.set(record.credentialId, record);
+    let set = this.userIndex.get(record.userId);
+    if (!set) {
+      set = new Set<string>();
+      this.userIndex.set(record.userId, set);
+    }
+    set.add(record.credentialId);
+    return ok(record);
+  }
+
+  public listUserCredentials(userId: string): readonly HardwareCredentialRecord[] {
+    const ids = this.userIndex.get(userId);
+    if (!ids || ids.size === 0) return [];
+    const out: HardwareCredentialRecord[] = [];
+    for (const id of ids) {
+      const rec = this.credentials.get(id);
+      if (rec) out.push(rec);
+    }
+    return out;
+  }
+
+  public removeCredential(credentialId: string, userId: string): boolean {
+    const rec = this.credentials.get(credentialId);
+    if (!rec || rec.userId !== userId) return false;
+    this.credentials.delete(credentialId);
+    this.userIndex.get(userId)?.delete(credentialId);
+    return true;
+  }
+
+  public issueChallenge(
+    userId: string,
+    rpId: string,
+    context: ExecutionContext,
+    rng?: (buf: Uint8Array) => Uint8Array
+  ): Result<HardwareAuthChallenge, AuthError> {
+    const ctx = assertActiveContext(context);
+    if (!ctx.ok) return err(new AuthError("AUTH_ABORTED", ctx.error.message, 499));
+
+    const bytesRes = safeRandomBytes(32, rng);
+    if (!bytesRes.ok) {
+      return err(new AuthError("HARDWARE_CHALLENGE_INVALID", bytesRes.error.message, 500));
+    }
+    const idRes = safeRandomBytes(16, rng);
+    if (!idRes.ok) {
+      return err(new AuthError("HARDWARE_CHALLENGE_INVALID", idRes.error.message, 500));
+    }
+
+    const now = this.clock.nowMs();
+    const challenge: HardwareAuthChallenge = {
+      challengeId: toHex(idRes.value),
+      challengeBase64Url: toBase64Url(bytesRes.value),
+      userId,
+      rpId,
+      issuedAtMs: now,
+      expiresAtMs: now + this.challengeTtlMs
+    };
+    this.challenges.set(challenge.challengeId, challenge);
+    return ok(challenge);
+  }
+
+  public async verifyAssertion(
+    input: HardwareAssertionInput,
+    context: ExecutionContext
+  ): Promise<Result<{ readonly credential: HardwareCredentialRecord; readonly verifiedUser: boolean }, AuthError>> {
+    const ctx = assertActiveContext(context);
+    if (!ctx.ok) return err(new AuthError("AUTH_ABORTED", ctx.error.message, 499));
+
+    const challenge = this.challenges.get(input.challengeId);
+    if (!challenge) {
+      return err(new AuthError("HARDWARE_CHALLENGE_INVALID", "Challenge expired, unknown, or already used", 401));
+    }
+    // Single-use consumption (anti-replay)
+    this.challenges.delete(input.challengeId);
+
+    if (this.clock.nowMs() > challenge.expiresAtMs || challenge.rpId !== input.rpId) {
+      return err(new AuthError("HARDWARE_CHALLENGE_INVALID", "Challenge expired or rpId mismatch", 401));
+    }
+
+    // Cryptographic challenge binding: signedData MUST include the issued challenge
+    const expectedChallengeBytes = textEncoder.encode(challenge.challengeBase64Url);
+    if (!containsBytes(input.signedData, expectedChallengeBytes)) {
+      return err(
+        new AuthError("HARDWARE_ASSERTION_INVALID", "Signed assertion payload does not bind issued challenge", 401)
+      );
+    }
+
+    const cred = this.credentials.get(input.credentialId);
+    if (!cred || cred.userId !== challenge.userId) {
+      return err(new AuthError("HARDWARE_ASSERTION_INVALID", "Unknown hardware credential for user", 401));
+    }
+
+    if ((input.flags & FLAG_USER_PRESENT) === 0) {
+      return err(new AuthError("HARDWARE_ASSERTION_INVALID", "User Presence (UP) flag missing", 401));
+    }
+
+    const userVerified = (input.flags & FLAG_USER_VERIFIED) !== 0;
+    if (cred.requireUserVerification && !userVerified) {
+      return err(new AuthError("HARDWARE_ASSERTION_INVALID", "User Verification (UV) required by credential", 401));
+    }
+
+    // Strict monotonic counter check for physical tokens (YubiKey / TPM)
+    if ((cred.signCount > 0 || input.signCount > 0) && input.signCount <= cred.signCount) {
+      return err(
+        new AuthError("HARDWARE_CLONE_DETECTED", "Hardware authenticator signCount did not advance", 403, {
+          credentialId: cred.credentialId
+        })
+      );
+    }
+
+    const valid = await this.verifier.verify(
+      cred.algorithm,
+      cred.publicKeySpkiBase64,
+      input.signedData,
+      input.signature
+    );
+    if (!valid) {
+      return err(new AuthError("HARDWARE_ASSERTION_INVALID", "Hardware assertion signature verification failed", 401));
+    }
+
+    const updated: HardwareCredentialRecord = { ...cred, signCount: input.signCount };
+    this.credentials.set(cred.credentialId, updated);
+    return ok({ credential: updated, verifiedUser: userVerified });
   }
 }

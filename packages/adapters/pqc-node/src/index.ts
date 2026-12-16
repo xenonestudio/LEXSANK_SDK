@@ -14,6 +14,10 @@ import {
   type HybridSignatureProvider,
   type KeyCustodyProvider
 } from "@lexsank/core-crypto";
+import {
+  type HardwareSignatureAlgorithm,
+  type HardwareSignatureVerifier
+} from "@lexsank/core-auth";
 import { assertActiveContext, err, KernelError, ok, type ExecutionContext, type Result } from "@lexsank/core-kernel";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
@@ -269,4 +273,48 @@ export class SoftwareHsmCustodyAdapter implements KeyCustodyProvider {
     if (!sigRes.ok) return sigRes;
     return ok(timingSafeEqualHex(sigRes.value, signatureHex));
   }
+}
+
+export function createNodeHardwareSignatureVerifier(
+  cacheSize = 256,
+  clock: ClockProvider = new SystemClock()
+): HardwareSignatureVerifier {
+  const keyCache = new LruTtlCache<crypto.KeyObject>({
+    maxEntries: cacheSize,
+    defaultTtlMs: 300_000,
+    clock
+  });
+
+  function getCachedSpkiKey(publicKeySpkiBase64: string): crypto.KeyObject {
+    const cached = keyCache.get(publicKeySpkiBase64);
+    if (cached) return cached;
+    const key = crypto.createPublicKey({
+      key: Buffer.from(publicKeySpkiBase64, "base64"),
+      format: "der",
+      type: "spki"
+    });
+    keyCache.set(publicKeySpkiBase64, key);
+    return key;
+  }
+
+  return {
+    async verify(
+      algorithm: HardwareSignatureAlgorithm,
+      publicKeySpkiBase64: string,
+      signedData: Uint8Array,
+      signature: Uint8Array
+    ): Promise<boolean> {
+      try {
+        const key = getCachedSpkiKey(publicKeySpkiBase64);
+        const dataBuf = Buffer.from(signedData.buffer, signedData.byteOffset, signedData.byteLength);
+        const sigBuf = Buffer.from(signature.buffer, signature.byteOffset, signature.byteLength);
+        if (algorithm === "EdDSA") {
+          return crypto.verify(null, dataBuf, key, sigBuf);
+        }
+        return crypto.verify("sha256", dataBuf, key, sigBuf);
+      } catch {
+        return false;
+      }
+    }
+  };
 }

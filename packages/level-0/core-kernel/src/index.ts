@@ -16,12 +16,29 @@ export function err<E>(error: E): Result<never, E> {
   return { ok: false, error };
 }
 
+export type SecurityLevel = 0 | 1 | 2 | 3 | 4;
+
+export const SECURITY_LEVEL = {
+  PUBLIC: 0 as SecurityLevel,
+  INTERNAL: 1 as SecurityLevel,
+  CONFIDENTIAL: 2 as SecurityLevel,
+  SECRET: 3 as SecurityLevel,
+  TOP_SECRET: 4 as SecurityLevel
+} as const;
+
+export interface SecurityLabel {
+  readonly level: SecurityLevel;
+  readonly compartments?: readonly string[];
+  readonly bitmask?: bigint;
+}
+
 export interface ExecutionContext {
   readonly tenantId: string;
   readonly correlationId: string;
   readonly causationId?: string;
   readonly actorId?: string;
   readonly signal?: AbortSignal;
+  readonly clearance?: SecurityLabel;
 }
 
 export interface KernelErrorOptions {

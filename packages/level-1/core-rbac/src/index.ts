@@ -9,7 +9,8 @@ import {
   KernelError,
   ok,
   type ExecutionContext,
-  type Result
+  type Result,
+  type SecurityLabel
 } from "@lexsank/core-kernel";
 import { PatternIndex } from "@lexsank/core-patterns";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
@@ -85,6 +86,105 @@ export class CachedAbacEvaluator {
     const decision = this.policyFn(request, context);
     this.cache.set(key, decision);
     return ok(decision);
+  }
+}
+
+export class MlsCompartmentRegistry {
+  private readonly bits = new Map<string, bigint>();
+  private readonly maxCompartments: number;
+  private nextBit = 0n;
+
+  public constructor(maxCompartments = 256) {
+    this.maxCompartments = Math.max(1, maxCompartments);
+  }
+
+  public register(name: string): bigint {
+    const existing = this.bits.get(name);
+    if (existing !== undefined) return existing;
+    if (this.bits.size >= this.maxCompartments) {
+      throw new KernelError({
+        code: "MLS_COMPARTMENT_LIMIT_EXCEEDED",
+        message: `Maximum MLS compartment count (${this.maxCompartments}) exceeded`,
+        statusCode: 400
+      });
+    }
+    const mask = 1n << this.nextBit;
+    this.nextBit += 1n;
+    this.bits.set(name, mask);
+    return mask;
+  }
+
+  public compileLabel(label: SecurityLabel): SecurityLabel {
+    if (label.bitmask !== undefined) return label;
+    let mask = 0n;
+    if (label.compartments) {
+      for (const comp of label.compartments) {
+        mask |= this.register(comp);
+      }
+    }
+    return { ...label, bitmask: mask };
+  }
+}
+
+function hasAllCompartments(superset: SecurityLabel, subset: SecurityLabel): boolean {
+  if (superset.bitmask !== undefined && subset.bitmask !== undefined) {
+    return (superset.bitmask & subset.bitmask) === subset.bitmask;
+  }
+  const subComps = subset.compartments;
+  // Fail-closed: if subset declares a non-zero bitmask without string compartments and superset lacks bitmask
+  if ((!subComps || subComps.length === 0) && subset.bitmask !== undefined && subset.bitmask !== 0n) {
+    return false;
+  }
+  if (!subComps || subComps.length === 0) return true;
+  const superComps = superset.compartments;
+  if (!superComps || superComps.length === 0) return false;
+  if (subComps.length > superComps.length) return false;
+  for (let i = 0; i < subComps.length; i++) {
+    if (!superComps.includes(subComps[i]!)) return false;
+  }
+  return true;
+}
+
+export class MlsPolicyEngine {
+  /** Bell-LaPadula Simple Security Property (No Read Up). Opt-in if either label is omitted. */
+  public canRead(subject: SecurityLabel | undefined, object: SecurityLabel | undefined): boolean {
+    if (!subject || !object) return true;
+    if (subject.level < object.level) return false;
+    return hasAllCompartments(subject, object);
+  }
+
+  /** Bell-LaPadula Star Property (No Write Down). Opt-in if either label is omitted. */
+  public canWrite(subject: SecurityLabel | undefined, target: SecurityLabel | undefined): boolean {
+    if (!subject || !target) return true;
+    if (subject.level > target.level) return false;
+    return hasAllCompartments(target, subject);
+  }
+
+  /** Explicit Trusted Declassifier for controlled downward flow after sanitization. */
+  public declassify<T>(
+    payload: T,
+    from: SecurityLabel,
+    to: SecurityLabel,
+    sanitizer: (input: T) => T,
+    context: ExecutionContext
+  ): Result<{ readonly payload: T; readonly label: SecurityLabel; readonly auditTag: string }, KernelError> {
+    const ctx = assertActiveContext(context);
+    if (!ctx.ok) return err(ctx.error);
+    if (context.clearance && context.clearance.level < from.level) {
+      return err(
+        new KernelError({
+          code: "MLS_DECLASSIFY_FORBIDDEN",
+          message: "Subject clearance is below source security level",
+          statusCode: 403
+        })
+      );
+    }
+    const sanitized = sanitizer(payload);
+    return ok({
+      payload: sanitized,
+      label: to,
+      auditTag: `mls:declassify:${from.level}->${to.level}:${context.correlationId}`
+    });
   }
 }
 

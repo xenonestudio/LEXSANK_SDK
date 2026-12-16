@@ -12,6 +12,7 @@
     }
   },
   "dependencies": {
+    "@lexsank/core-auth": "0.2.0",
     "@lexsank/core-crypto": "0.2.0",
     "@lexsank/core-kernel": "0.2.0",
     "@lexsank/core-time": "0.2.0"

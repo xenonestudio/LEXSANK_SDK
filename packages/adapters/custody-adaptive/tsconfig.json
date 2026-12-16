@@ -1,0 +1,16 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "./src",
+    "outDir": "./dist"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../../level-0/core-canonical" },
+    { "path": "../../level-0/core-crypto" },
+    { "path": "../../level-0/core-kernel" },
+    { "path": "../../level-0/core-time" },
+    { "path": "../pqc-node" }
+  ]
+}
