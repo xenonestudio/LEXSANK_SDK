@@ -1,0 +1,39 @@
+# LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
+# Creado: 2026-12-16 | Editado: 2026-12-16
+# Efímero para pruebas de integración locales (Postgres 16 + MySQL 8.0)
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: lexsank-sdk-pg-test
+    environment:
+      POSTGRES_USER: lexsank
+      POSTGRES_PASSWORD: lexsank_test_password
+      POSTGRES_DB: lexsank_sdk_test
+    ports:
+      - "55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lexsank -d lexsank_sdk_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  mysql-test:
+    image: mysql:8.0
+    container_name: lexsank-sdk-mysql-test
+    environment:
+      MYSQL_ROOT_PASSWORD: lexsank_root_password
+      MYSQL_DATABASE: lexsank_sdk_test
+      MYSQL_USER: lexsank
+      MYSQL_PASSWORD: lexsank_test_password
+    ports:
+      - "33306:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ulexsank", "-plexsank_test_password"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

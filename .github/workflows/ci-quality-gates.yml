@@ -98,5 +98,68 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: compose-compiler-metrics
+
+  v020-db-and-benchmarks:
+    name: v0.2.0 Governance, Live PostgreSQL/MySQL & Benchmarks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lexsank
+          POSTGRES_PASSWORD: lexsank_test_password
+          POSTGRES_DB: lexsank_sdk_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U lexsank -d lexsank_sdk_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: lexsank_root_password
+          MYSQL_DATABASE: lexsank_sdk_test
+          MYSQL_USER: lexsank
+          MYSQL_PASSWORD: lexsank_test_password
+        ports:
+          - 33306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -ulexsank -plexsank_test_password"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build 24 v0.2.0 packages
+        run: npm run build:v020
+
+      - name: Run full v0.2.0 governance & 40 unit/adversarial tests
+        run: npm run verify:all
+
+      - name: Run v0.2.0 HDR benchmarks & V8 GC 10k soak test
+        run: npm run bench:v020
+
+      - name: Install ephemeral DB drivers (pg + mysql2) for live integration
+        run: npm install --no-save pg mysql2
+
+      - name: Run live PostgreSQL 16 & MySQL 8.0 integration suite
+        env:
+          LEXSANK_RUN_LIVE_DB: "1"
+          LEXSANK_PG_URL: "postgres://lexsank:lexsank_test_password@127.0.0.1:55432/lexsank_sdk_test"
+          LEXSANK_MYSQL_URL: "mysql://lexsank:lexsank_test_password@127.0.0.1:33306/lexsank_sdk_test"
+        run: npm run test:db:live
           path: packages/platform-android/build/compose_metrics
           if-no-files-found: ignore
