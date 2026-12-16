@@ -9,7 +9,9 @@ import {
   verifyEd25519Hex,
   WebCryptoHmacService,
   type Ed25519KeyPair,
-  type HmacKeyDescriptor
+  type HmacKeyDescriptor,
+  type HybridSignatureKeyPair,
+  type HybridSignatureProvider
 } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
@@ -24,7 +26,7 @@ import { BoundedHlcClock, formatHlcStamp, SystemClock, type ClockProvider } from
 export const GENESIS_PREV_HASH = "0".repeat(64);
 
 export interface AuditSignatureProof {
-  readonly algorithm: "HMAC-SHA256" | "Ed25519";
+  readonly algorithm: "HMAC-SHA256" | "Ed25519" | "ML-DSA-65";
   readonly keyId: string;
   readonly keyVersion: number;
   readonly signatureHex: string;
@@ -83,6 +85,12 @@ export function buildCanonicalAuditBody(
 export interface AuditDualSignerOptions {
   readonly hmacKey?: HmacKeyDescriptor;
   readonly ed25519?: { readonly keyId: string; readonly version: number; readonly keyPair: Ed25519KeyPair };
+  readonly pqc?: {
+    readonly keyId: string;
+    readonly version: number;
+    readonly provider: HybridSignatureProvider;
+    readonly keyPair: HybridSignatureKeyPair;
+  };
   readonly hmacService?: WebCryptoHmacService;
 }
 
@@ -121,6 +129,22 @@ export class AuditDualSigner {
       });
     }
 
+    if (this.options.pqc) {
+      const pRes = await this.options.pqc.provider.sign(
+        this.options.pqc.keyPair.privateKeyClassical,
+        this.options.pqc.keyPair.privateKeyPqc,
+        entryHash,
+        context
+      );
+      if (!pRes.ok) return pRes;
+      proofs.push({
+        algorithm: "ML-DSA-65",
+        keyId: this.options.pqc.keyId,
+        keyVersion: this.options.pqc.version,
+        signatureHex: `${pRes.value.classicalHex}.${pRes.value.pqcHex}`
+      });
+    }
+
     if (proofs.length === 0) {
       return err(new KernelError({ code: "NO_AUDIT_SIGNER_CONFIGURED", message: "At least one signer required", statusCode: 500 }));
     }
@@ -136,6 +160,7 @@ export class AuditDualSigner {
 
     let verifiedHmac = false;
     let verifiedEd25519 = false;
+    let verifiedPqc = false;
 
     for (const proof of proofs) {
       if (proof.algorithm === "HMAC-SHA256") {
@@ -153,6 +178,19 @@ export class AuditDualSigner {
         );
         if (!ver.ok || !ver.value) return false;
         verifiedEd25519 = true;
+      } else if (proof.algorithm === "ML-DSA-65") {
+        if (!this.options.pqc || this.options.pqc.keyId !== proof.keyId) return false;
+        const parts = proof.signatureHex.split(".");
+        if (parts.length !== 2) return false;
+        const ver = await this.options.pqc.provider.verify(
+          this.options.pqc.keyPair.publicKeyClassical,
+          this.options.pqc.keyPair.publicKeyPqc,
+          entryHash,
+          { classicalHex: parts[0] ?? "", pqcHex: parts[1] ?? "" },
+          context
+        );
+        if (!ver.ok || !ver.value) return false;
+        verifiedPqc = true;
       } else {
         return false;
       }
@@ -160,6 +198,7 @@ export class AuditDualSigner {
 
     if (this.options.hmacKey && !verifiedHmac) return false;
     if (this.options.ed25519 && !verifiedEd25519) return false;
+    if (this.options.pqc && !verifiedPqc) return false;
     return true;
   }
 }

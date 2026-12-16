@@ -311,3 +311,84 @@ export async function verifyEd25519Hex(
     return ok(false);
   }
 }
+
+/* ============================================================================
+ * Post-Quantum Cryptography (PQC) & Hardware Key Custody Ports (Level 0 Pure)
+ * ============================================================================ */
+export interface HybridKemKeyPair {
+  readonly algorithm: "X25519+ML-KEM-768";
+  readonly publicKeyClassical: Uint8Array;
+  readonly privateKeyClassical: Uint8Array;
+  readonly publicKeyPqc: Uint8Array;
+  readonly privateKeyPqc: Uint8Array;
+}
+
+export interface HybridKemEncapsulation {
+  readonly ciphertextClassical: Uint8Array;
+  readonly ciphertextPqc: Uint8Array;
+  readonly sharedSecret32: Uint8Array;
+}
+
+export interface HybridKemProvider {
+  readonly algorithm: "X25519+ML-KEM-768";
+  generateKeyPair(): Promise<Result<HybridKemKeyPair, KernelError>>;
+  encapsulate(
+    peerPublicClassical: Uint8Array,
+    peerPublicPqc: Uint8Array,
+    info?: Uint8Array
+  ): Promise<Result<HybridKemEncapsulation, KernelError>>;
+  decapsulate(
+    localKeyPair: HybridKemKeyPair,
+    ciphertextClassical: Uint8Array,
+    ciphertextPqc: Uint8Array,
+    info?: Uint8Array
+  ): Promise<Result<Uint8Array, KernelError>>;
+}
+
+export interface HybridSignatureKeyPair {
+  readonly algorithm: "Ed25519+ML-DSA-65";
+  readonly publicKeyClassical: Uint8Array;
+  readonly privateKeyClassical: Uint8Array;
+  readonly publicKeyPqc: Uint8Array;
+  readonly privateKeyPqc: Uint8Array;
+}
+
+export interface HybridSignatureBundle {
+  readonly classicalHex: string;
+  readonly pqcHex: string;
+}
+
+export interface HybridSignatureProvider {
+  readonly algorithm: "Ed25519+ML-DSA-65";
+  generateKeyPair(): Promise<Result<HybridSignatureKeyPair, KernelError>>;
+  sign(
+    privateKeyClassical: Uint8Array,
+    privateKeyPqc: Uint8Array,
+    payload: string | Uint8Array,
+    context?: ExecutionContext
+  ): Promise<Result<HybridSignatureBundle, KernelError>>;
+  verify(
+    publicKeyClassical: Uint8Array,
+    publicKeyPqc: Uint8Array,
+    payload: string | Uint8Array,
+    bundle: HybridSignatureBundle,
+    context?: ExecutionContext
+  ): Promise<Result<boolean, KernelError>>;
+}
+
+export interface KeyCustodyProvider {
+  readonly providerName: string;
+  signWithManagedKey(
+    keyId: string,
+    keyVersion: number,
+    payload: string | Uint8Array,
+    context: ExecutionContext
+  ): Promise<Result<string, KernelError>>;
+  verifyWithManagedKey(
+    keyId: string,
+    keyVersion: number,
+    payload: string | Uint8Array,
+    signatureHex: string,
+    context: ExecutionContext
+  ): Promise<Result<boolean, KernelError>>;
+}
