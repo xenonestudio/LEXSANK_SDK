@@ -25,12 +25,14 @@ interface PartialAssembly {
 
 export interface ReassemblerOptions {
   readonly maxReassemblyBufferBytes?: number;
+  readonly maxPartialMessages?: number;
   readonly reassemblyTtlMs?: number;
   readonly clock?: ClockProvider;
 }
 
 export class FrameReassembler {
   private readonly maxBufferBytes: number;
+  private readonly maxPartialMessages: number;
   private readonly ttlMs: number;
   private readonly clock: ClockProvider;
   private readonly partials = new Map<string, PartialAssembly>();
@@ -38,6 +40,7 @@ export class FrameReassembler {
 
   public constructor(options?: ReassemblerOptions) {
     this.maxBufferBytes = Math.max(1024, options?.maxReassemblyBufferBytes ?? 4_194_304);
+    this.maxPartialMessages = Math.max(16, options?.maxPartialMessages ?? 1024);
     this.ttlMs = Math.max(100, options?.reassemblyTtlMs ?? 30_000);
     this.clock = options?.clock ?? new SystemClock();
   }
@@ -54,6 +57,9 @@ export class FrameReassembler {
         this.inFlightBytes = Math.max(0, this.inFlightBytes - entry.totalBytes);
         this.partials.delete(key);
         purged += 1;
+      } else {
+        // Partials are inserted chronologically with uniform TTL -> stop at first non-expired entry (O(1) amortized)
+        break;
       }
     }
     return purged;
@@ -86,6 +92,12 @@ export class FrameReassembler {
         return err({
           code: "OUT_OF_ORDER_FRAGMENT",
           message: `Expected fragmentIndex 0 for ${key}, got ${header.fragmentIndex}`
+        });
+      }
+      if (this.partials.size >= this.maxPartialMessages) {
+        return err({
+          code: "REASSEMBLY_BUFFER_EXCEEDED",
+          message: `Max concurrent partial messages reached (${this.maxPartialMessages})`
         });
       }
       entry = {

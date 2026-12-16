@@ -97,6 +97,18 @@ npm run verify:all
 - `scripts/tests/verify-p2p-transport.mjs` — **5/5** pruebas de frames `"LXSK"`/`0x4C53`, DWRR, backpressure, P2P multisig y **TCP loopback real (`node:net`)**.
 - `scripts/tests/verify-telemetry-audit.mjs` — **5/5** pruebas de W3C Trace Context (texto + 26B), `HdrHistogram`, `OtlpBatchExporter`, `ImmutableAuditLedger` (`HMAC` + `Ed25519`) y `TelemetryAuditBridge`.
 
+### Suites Avanzadas de Carga, *Break-It* y Base de Datos Viva
+| Comando | Alcance | Resultados Empíricos Verificados |
+| :--- | :--- | :--- |
+| `npm run bench:v020` | 5 microbenchmarks HDR + *Soak Test* 10k ciclos (`--expose-gc`) | `LockFreeRingBuffer + HdrHistogram`: **3.0M–3.4M ops/s** (`p99 = 1 µs`); `Mux18B + Reassembler`: **85.9k–87.5k ops/s** (`p99 = 38–49 µs`); `heapDelta = +27.34 KB` |
+| `npm run test:overload` | Saturación extrema (100k cachés/colas, 250k telemetría, 10k frames Mux, 20k reglas Trie, 1k Audit dual-sig) | **5/5** escenarios OK; `heapDelta = +994.32 KB` |
+| `npm run test:heavy` | Carga pesada (1M muestras, ~50 MiB Mux 18B, 5k comandos BD + Outbox HMAC, 5k AES-GCM + 2.5k Ed25519) | **4/4** etapas OK (`1M` muestras en **31.69 ms**, `48.83 MiB` Mux en **952.98 ms**, `5k` BD en **2.78 s**); `heapDelta = +1,332.8 KB` |
+| `npm run test:sim:1m` | Simulación de **1,000,000** de conexiones aleatorias (70% liviana, 15% pesada, 10% obsesiva, 5% errores humanos/corruptos) | **1,000,000** conns en **17.38 s** (**57,538 conn/s**, `p50 = 8 µs`, `p99 = 84 µs`, `heapDelta = -525.17 KB`) |
+| `npm run test:integration:scale` | Integración E2E multi-motor + **1,200 usuarios** en SQLite real + **6** casos de datos corruptos/fallos | **4/4** OK (`1,200/1,200` usuarios + Outbox HMAC entregados, `p95 = 3,168 µs`) |
+| `node --expose-gc ./scripts/tests/break-it-v020.mjs` | Sondas *Break-It* (15,000 niveles `canonicalJson`/`Equals`, 50k parciales 1B, ReDoS `*:**`, 5k `Ed25519` paralelos, 32 MiB OTLP) | **7/7** sondas superadas sin `RangeError` ni DoS (`50k` parciales en **122.7 ms**) |
+| `npm run test:soak:10m` | Prueba sostenida multi-núcleo rotativa (4 workers CPU) | **4,082,211 ops** en **480 s** (`0` errores inesperados, `maxHeap = 92.92 MB`) |
+| `npm run test:db:live` | Integración viva contra **PostgreSQL 16** y **MySQL 8.0** (`docker-compose.test.yml` o GitHub Actions) | Valida `PERSISTENCE_DDL`, concurrencia `FOR UPDATE SKIP LOCKED`, idempotencia y `checkPersistenceHealth` |
+
 ---
 
 ## Documentación Técnica

@@ -152,6 +152,12 @@ jobs:
       - name: Run v0.2.0 HDR benchmarks & V8 GC 10k soak test
         run: npm run bench:v020
 
+      - name: Run v0.2.0 Break-It, Overload & 1,200-user integration suites
+        run: |
+          node --expose-gc ./scripts/tests/break-it-v020.mjs
+          npm run test:overload
+          npm run test:integration:scale
+
       - name: Install ephemeral DB drivers (pg + mysql2) for live integration
         run: npm install --no-save pg mysql2
 

@@ -38,7 +38,12 @@ function isSensitiveKey(key: string, extraSet?: ReadonlySet<string>): boolean {
   return false;
 }
 
-function normalizeValue(value: unknown, seen: WeakSet<object>): string {
+const MAX_CANONICAL_DEPTH = 128;
+
+function normalizeValue(value: unknown, seen: WeakSet<object>, depth: number): string {
+  if (depth > MAX_CANONICAL_DEPTH) {
+    throw new CanonicalError("MAX_DEPTH_EXCEEDED", `Max depth ${MAX_CANONICAL_DEPTH} exceeded in canonicalJson`);
+  }
   if (value === null || value === undefined) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "number") {
@@ -56,7 +61,7 @@ function normalizeValue(value: unknown, seen: WeakSet<object>): string {
 
   try {
     if (Array.isArray(value)) {
-      const items = value.map((item) => normalizeValue(item, seen));
+      const items = value.map((item) => normalizeValue(item, seen, depth + 1));
       return `[${items.join(",")}]`;
     }
     if (value instanceof Date) {
@@ -71,7 +76,7 @@ function normalizeValue(value: unknown, seen: WeakSet<object>): string {
     for (const k of keys) {
       const v = record[k];
       if (v === undefined || typeof v === "function" || typeof v === "symbol") continue;
-      parts.push(`${JSON.stringify(k)}:${normalizeValue(v, seen)}`);
+      parts.push(`${JSON.stringify(k)}:${normalizeValue(v, seen, depth + 1)}`);
     }
     return `{${parts.join(",")}}`;
   } finally {
@@ -80,10 +85,11 @@ function normalizeValue(value: unknown, seen: WeakSet<object>): string {
 }
 
 export function canonicalJson(value: unknown): string {
-  return normalizeValue(value, new WeakSet<object>());
+  return normalizeValue(value, new WeakSet<object>(), 0);
 }
 
-function equalsInternal(a: unknown, b: unknown, visited: WeakMap<object, WeakSet<object>>): boolean {
+function equalsInternal(a: unknown, b: unknown, visited: WeakMap<object, WeakSet<object>>, depth: number): boolean {
+  if (depth > MAX_CANONICAL_DEPTH) return false;
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") {
     return Number.isNaN(a) && Number.isNaN(b);
@@ -121,7 +127,7 @@ function equalsInternal(a: unknown, b: unknown, visited: WeakMap<object, WeakSet
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
     for (let i = 0; i < a.length; i++) {
-      if (!equalsInternal(a[i], b[i], visited)) return false;
+      if (!equalsInternal(a[i], b[i], visited, depth + 1)) return false;
     }
     return true;
   }
@@ -136,13 +142,13 @@ function equalsInternal(a: unknown, b: unknown, visited: WeakMap<object, WeakSet
 
   for (const k of keysA) {
     if (!Object.prototype.hasOwnProperty.call(recB, k)) return false;
-    if (!equalsInternal(recA[k], recB[k], visited)) return false;
+    if (!equalsInternal(recA[k], recB[k], visited, depth + 1)) return false;
   }
   return true;
 }
 
 export function canonicalEquals(a: unknown, b: unknown): boolean {
-  return equalsInternal(a, b, new WeakMap<object, WeakSet<object>>());
+  return equalsInternal(a, b, new WeakMap<object, WeakSet<object>>(), 0);
 }
 
 const FORBIDDEN_PROTO_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);

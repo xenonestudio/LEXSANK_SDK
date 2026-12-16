@@ -159,6 +159,7 @@ export interface OtlpExporterOptions {
   readonly resourceAttributes?: Readonly<Record<string, string>>;
   readonly maxBatchSize?: number;
   readonly maxQueueSize?: number;
+  readonly maxQueueBytes?: number;
   readonly maxRetries?: number;
   readonly baseBackoffMs?: number;
   readonly maxBackoffMs?: number;
@@ -172,6 +173,7 @@ export class OtlpBatchExporter {
   private readonly resourceAttributes: Readonly<Record<string, string>>;
   private readonly maxBatchSize: number;
   private readonly maxQueueSize: number;
+  private readonly maxQueueBytes: number;
   private readonly maxRetries: number;
   private readonly baseBackoffMs: number;
   private readonly maxBackoffMs: number;
@@ -182,6 +184,7 @@ export class OtlpBatchExporter {
   private readonly spanQueue: SpanRecord[] = [];
   private readonly metricQueue: MetricSnapshotPoint[] = [];
   private readonly logQueue: StructuredLogRecord[] = [];
+  private queuedLogBytes = 0;
   private droppedBatches = 0;
 
   public constructor(
@@ -192,6 +195,7 @@ export class OtlpBatchExporter {
     this.resourceAttributes = options.resourceAttributes ?? {};
     this.maxBatchSize = Math.max(1, options.maxBatchSize ?? 256);
     this.maxQueueSize = Math.max(this.maxBatchSize, options.maxQueueSize ?? 1024);
+    this.maxQueueBytes = Math.max(4096, options.maxQueueBytes ?? 4_194_304);
     this.maxRetries = Math.max(0, options.maxRetries ?? 3);
     this.baseBackoffMs = Math.max(10, options.baseBackoffMs ?? 100);
     this.maxBackoffMs = Math.max(this.baseBackoffMs, options.maxBackoffMs ?? 10_000);
@@ -220,8 +224,20 @@ export class OtlpBatchExporter {
   }
 
   public enqueueLog(log: StructuredLogRecord): void {
-    if (this.logQueue.length >= this.maxQueueSize) this.logQueue.shift();
+    const estBytes = log.body.length + 128;
+    while (
+      (this.logQueue.length >= this.maxQueueSize || this.queuedLogBytes + estBytes > this.maxQueueBytes) &&
+      this.logQueue.length > 0
+    ) {
+      const evicted = this.logQueue.shift();
+      if (evicted) this.queuedLogBytes = Math.max(0, this.queuedLogBytes - (evicted.body.length + 128));
+    }
     this.logQueue.push(log);
+    this.queuedLogBytes += estBytes;
+  }
+
+  public get currentLogQueueLength(): number {
+    return this.logQueue.length;
   }
 
   public async forceFlush(context: ExecutionContext): Promise<Result<number, KernelError>> {
@@ -230,6 +246,10 @@ export class OtlpBatchExporter {
 
     let exportedBatches = 0;
     while (this.spanQueue.length > 0 || this.metricQueue.length > 0 || this.logQueue.length > 0) {
+      const drainedLogs = this.logQueue.splice(0, this.maxBatchSize);
+      for (const l of drainedLogs) {
+        this.queuedLogBytes = Math.max(0, this.queuedLogBytes - (l.body.length + 128));
+      }
       const batch: TelemetryBatch = {
         batchId: this.idGenerator.nextId("otlp"),
         tenantId: this.tenantId,
@@ -237,7 +257,7 @@ export class OtlpBatchExporter {
         resourceAttributes: this.resourceAttributes,
         spans: this.spanQueue.splice(0, this.maxBatchSize),
         metrics: this.metricQueue.splice(0, this.maxBatchSize),
-        logs: this.logQueue.splice(0, this.maxBatchSize)
+        logs: drainedLogs
       };
 
       const payload = serializeToOtlp(batch);
