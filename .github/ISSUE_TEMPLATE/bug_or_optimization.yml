@@ -1,0 +1,28 @@
+name: Bug u Optimización de Rendimiento
+description: Registrar errores funcionales, cuellos de botella o fugas de memoria/estado.
+title: "[FIX/PERF] "
+labels: ["bug", "optimization"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Tipo
+      options:
+        - Bug funcional
+        - Optimización / Complejidad
+        - Concurrencia / Backpressure
+        - Deuda técnica
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Paquete y archivo afectado
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Comportamiento actual vs. comportamiento esperado
+    validations:
+      required: true
