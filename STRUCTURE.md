@@ -1,5 +1,5 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
-<!-- Creado: 2026-12-15 | Editado: 2026-12-15 -->
+<!-- Creado: 2026-12-15 | Editado: 2026-12-16 -->
 
 # STRUCTURE — LEXSANK_SDK
 
@@ -72,3 +72,11 @@ Multiplatform reactive, kinematic, and spatial Design SDK (Web & Android). Stric
 - `tooling/benchmarks/` — **[Phase 7 — Done]** CI Quality Gates: `web-frame-budget.ts` (CDP `FireAnimationFrame` parser + P95), `memory-leak-gate.spec.ts` (10k cycles + V8 `--expose-gc` + `WeakRef`), `kinematics-invariance.spec.ts` (1,000-particle 120Hz P95 `< 2.5ms`), `android-macrobenchmark/SpatialKinematicsBenchmark.kt`.
 - `tooling/visual-regression/` — **[Phase 7 — Done]** Exact CIEDE2000 (`delta-e-2000.ts`), `baselines/surfaces-z0-z5.baseline.json`, and `cross-platform-diff.spec.ts` ($\Delta E_{00} < 1.0$).
 - `tooling/release-check/` — **[Phase 8 — Done]** `verify-release.mjs` (core-* isolation scan, `sideEffects: false`, Web `registry.json` + subpaths, Android BOM/XML bridge, SemVer `api-surface.lock.json` verification).
+- `packages/level-0/` — **[v0.2.0 Core — 6 pkgs, 0 ext deps]** `core-canonical`, `core-time`, `core-kernel` (`SECURITY_LEVEL`, `SecurityLabel`), `core-crypto` (PQC/Custody ports, `zeroizeBytes`), `core-patterns`, `core-resilience`.
+- `packages/level-1/` — **[v0.2.0 Domains — 14 pkgs]** `core-auth` (CARTA + optional `HardwareAuthService` Passkey/TPM/YubiKey), `core-rbac` (ABAC + O(1) bitmask `MlsPolicyEngine`), `core-profile`, `core-currency`, `core-relations`, `core-address`, `core-telemetry`, `core-notifications`, `core-layout`, `core-identity-media`, `core-face-mapping`, `core-transport` (18B mux + opt-in `TrafficShaper`), `core-p2p` (HLC + `DdilOutboxQueue` + `BftQuorumEngine`), `core-audit` (HMAC + Ed25519 + ML-DSA-65 anti-downgrade).
+- `packages/adapters/` — **[v0.2.0 Adapters — 6 pkgs]** `persistence`, `sockets-web`, `sockets-node`, `app-shell`, `pqc-node` (Node 24 `ML-KEM-768`/`ML-DSA-65` + cached SPKI verifier), `custody-adaptive` (TEE HTTPS/nonce client + Rust `napi-rs` `zeroize`/`mlock` crate + automatic Node fallback).
+- `tooling/formal/` — `bft_mls_invariants.tla` + `verify-invariants.mjs` (exhaustive finite-state MLS & BFT verifier).
+- `tooling/fuzz/` — `run-fuzz.mjs` (seeded deterministic fuzzer, 4 targets) + `rust_fuzz_target.rs`.
+- `tooling/supply-chain/` — `generate-sbom.mjs` (reproducible CycloneDX 1.5 SBOM with full `dist/*.js` SHA-256).
+- `.github/workflows/ci-slsa.yml` — Hermetic CI (`npm ci --ignore-scripts`), `verify:all`, `npm audit`, SBOM artifact & OIDC SLSA provenance (`actions/attest-build-provenance@v2`).
+- `scripts/` — `audit-governance.mjs` (26 pkgs) + `scripts/tests/` (`verify-v020`, `stress-chaos-security-v020`, `verify-persistence`, `verify-p2p-transport`, `verify-telemetry-audit`, `verify-pqc`, `verify-custody-adaptive`, `verify-mls-hw-auth`, `verify-tactical-resilience`, `load-dynamic-military-grade`, benchmarks/soak/break-it).

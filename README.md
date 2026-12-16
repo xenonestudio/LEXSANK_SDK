@@ -13,7 +13,7 @@
 
 ```mermaid
 flowchart TD
-    L2["Nivel 2 — Adaptadores y Puentes (packages/adapters/*)\nadapter-persistence | adapter-sockets-web | adapter-sockets-node | app-shell"]
+    L2["Nivel 2 — Adaptadores y Puentes (packages/adapters/* — 6 paquetes)\npersistence | sockets-web | sockets-node | app-shell | pqc-node | custody-adaptive"]
     L1["Nivel 1 — Dominios Puros (packages/level-1/* — 14 paquetes)\nauth | rbac | profile | currency | relations | address | telemetry\nnotifications | layout | identity-media | face-mapping | transport | p2p | audit"]
     L0["Nivel 0 — Núcleo Fundacional (packages/level-0/* — 6 paquetes, 0 deps externas)\ncore-canonical | core-time | core-kernel | core-crypto | core-patterns | core-resilience"]
 
@@ -31,23 +31,23 @@ flowchart TD
 
 ---
 
-## Inventario de Paquetes (`24` paquetes v0.2.0 + Design System)
+## Inventario de Paquetes (`26` paquetes v0.2.0 + Design System)
 
 ### Nivel 0 — Núcleo Fundacional (`packages/level-0/*`)
 | Paquete | Responsabilidad |
 | :--- | :--- |
 | `@lexsank/core-canonical` | `canonicalJson`, `canonicalEquals` (con `Date`, `Uint8Array`, ciclos), `redactObject` (Pattern Scanner JWT/Bearer/PEM + anti-`__proto__`). |
 | `@lexsank/core-time` | `ClockProvider`, `SystemClock`, `ManualClock`, `MonotonicTelemetryClock`, `BoundedHlcClock` (`maxDriftMs`), `createIdGenerator`. |
-| `@lexsank/core-kernel` | `Result<T, E>` (`ok`/`err`), `ExecutionContext` (`tenantId`, `correlationId`, `signal`), `KernelError`, `createEventEnvelope`. |
-| `@lexsank/core-crypto` | `digestHex`, `timingSafeEqualHex`/`Bytes`, `safeRandomBytes` (anti-`RDSEED Silent Failure`), `zeroize`, `LruTtlCache`, `WebCryptoHmacService`, `Ed25519`. |
+| `@lexsank/core-kernel` | `Result<T, E>` (`ok`/`err`), `ExecutionContext` (`tenantId`, `correlationId`, `signal`, `clearance?: SecurityLabel`), `SECURITY_LEVEL`, `KernelError`, `createEventEnvelope`. |
+| `@lexsank/core-crypto` | `digestHex`, `timingSafeEqualHex`/`Bytes`, `safeRandomBytes` (anti-`RDSEED Silent Failure`), `zeroize`/`zeroizeBytes`, `LruTtlCache`, `WebCryptoHmacService`, `Ed25519`, puertos PQC (`HybridKemProvider`, `HybridSignatureProvider`) y custodia (`KeyCustodyProvider`, `SecureCustodyProvider`). |
 | `@lexsank/core-patterns` | `matchesPattern` y `PatternIndex<T>` memoizados (anti-ReDoS) con comodines `*` y `**`. |
 | `@lexsank/core-resilience` | `computeBackoffMs`, `abortableSleep`, `InMemoryIdempotencyStore`, `OutboxRelay` acotado, `SlidingWindowRateLimiter`. |
 
 ### Nivel 1 — Dominios Puros (`packages/level-1/*`)
 | Paquete | Responsabilidad |
 | :--- | :--- |
-| `@lexsank/core-auth` | `AesGcmCredentialVault` (IV 96-bit vía `safeRandomBytes` + AAD `tenantId:keyId`), `SessionVerifier`, `AdaptiveTrustEvaluator` (CARTA `0–100`). |
-| `@lexsank/core-rbac` | `RolePermissionRegistry` (`PatternIndex`) y `CachedAbacEvaluator` con clave canónica. |
+| `@lexsank/core-auth` | `AesGcmCredentialVault` (IV 96-bit + AAD), `SessionVerifier`, `AdaptiveTrustEvaluator` (CARTA `0–100`), `HardwareAuthService` opcional (`Passkey`/`TPM`/`YubiKey` con challenge binding, anti-replay y detección de clonación `signCount`). |
+| `@lexsank/core-rbac` | `RolePermissionRegistry` (`PatternIndex`), `CachedAbacEvaluator`, `MlsCompartmentRegistry` y `MlsPolicyEngine` (Bell-LaPadula O(1) por bitmask + `declassify()`). |
 | `@lexsank/core-profile` | `ProfileAggregate`, `applyProfilePatch` (*no-op* vía `canonicalEquals`), `projectPublicProfile`. |
 | `@lexsank/core-currency` | Aritmética exacta ISO 4217 en `BigInt` (`addMoney`, `subtractMoney`, `allocateMoney` Largest Remainder, `convertMoney`), `ExchangeRateProvider`. |
 | `@lexsank/core-relations` | `findDuplicateEdges` ($O(E)$ por buckets) y `validateRelationGraph` (`maxDepth = 64` + ruta exacta de ciclos). |
@@ -57,9 +57,9 @@ flowchart TD
 | `@lexsank/core-layout` | `normalizeLayoutTree` (`maxDepth = 64` + anti-ciclos) y `computeLayoutTreeHash` (`SHA-256`). |
 | `@lexsank/core-identity-media` | `MediaAssetDescriptor`, `EntityMediaLink`, `computeLineageHash` (`SHA-256`), `MediaAclEvaluator`. |
 | `@lexsank/core-face-mapping` | `computeTemplateFingerprintSha256`, `TemporalFaceTracker` (IoU), `LivenessVerifier` (anti-deepfake), `verifyModelArtifactIntegrity`, `InferenceGovernanceRouter` con cuotas anti-LLMjacking. |
-| `@lexsank/core-transport` | Frame binario `"LXSK"` (`Codec 0x01` JSON / `0x02` Binary TLV), framing multiplexado de 18B (`0x4C53`), `MultiplexedChannelScheduler` (4 prioridades + DWRR + créditos), `FrameReassembler`, `StreamFrameAccumulator`, `MultiplexedSessionDriver`. |
-| `@lexsank/core-p2p` | `HybridLogicalClock` (`maxDriftMs`), `P2pChannelSession` (anti-replay + `maxPeers` LRU), `MultisigReceiptBuilder`, `OptimisticAuditVerifier` (anti-double-spend). |
-| `@lexsank/core-audit` | `ImmutableAuditLedger` (Hash Chain `SHA-256` + `AuditDualSigner` `HMAC-SHA256` & `Ed25519` anti-downgrade + retención acotada). |
+| `@lexsank/core-transport` | Frame binario `"LXSK"` (`Codec 0x01`/`0x02`), framing multiplexado 18B (`0x4C53`), `MultiplexedChannelScheduler` (DWRR + créditos), `FrameReassembler`, `StreamFrameAccumulator`, `MultiplexedSessionDriver` y `TrafficShaper` opt-in (`standard` / `padded` / `constant-rate`). |
+| `@lexsank/core-p2p` | `HybridLogicalClock`, `P2pChannelSession` (anti-replay + `maxPeers` LRU), `MultisigReceiptBuilder`, `OptimisticAuditVerifier`, `DdilOutboxQueue` (*store-and-forward*), `computeMissingDeltas` y `BftQuorumEngine` (quórum $2f+1$ + anti-*equivocation*). |
+| `@lexsank/core-audit` | `ImmutableAuditLedger` (Hash Chain `SHA-256` + `AuditDualSigner` `HMAC-SHA256`, `Ed25519` y `ML-DSA-65` PQC con protección anti-downgrade). |
 
 ### Nivel 2 — Adaptadores y Puentes (`packages/adapters/*`)
 | Paquete | Responsabilidad |
@@ -68,6 +68,8 @@ flowchart TD
 | `@lexsank/adapter-sockets-web` | `WebSocketMultiplexedDriver` (`arraybuffer` + `bufferedAmount` backpressure) y `WebRtcDataChannelDriver` (dual `dc-reliable` + `dc-unreliable`). |
 | `@lexsank/adapter-sockets-node` | `NodeStreamMultiplexedDriver` (`net.Socket`/`tls.TLSSocket` con `StreamFrameAccumulator` + `'drain'`) y `NodeWebSocketMultiplexedDriver`. |
 | `@lexsank/app-shell` | `TelemetryAuditBridge` conectando `@lexsank/core-telemetry` con `@lexsank/core-audit` sin acoplamiento en Nivel 1. |
+| `@lexsank/adapter-pqc-node` | Criptografía Post-Cuántica híbrida nativa Node 24+ (`X25519+ML-KEM-768`, `Ed25519+ML-DSA-65`), `SoftwareHsmCustodyAdapter` y `createNodeHardwareSignatureVerifier` (SPKI `KeyObject` cacheado en `LruTtlCache`). |
+| `@lexsank/adapter-custody-adaptive` | Custodia adaptativa por perfil de hosting (`tee-enclave` HTTPS/nonce → crate nativo Rust `napi-rs` con `zeroize`+`mlock`/`VirtualLock` → fallback automático `software-node` en cPanel/Serverless). |
 
 ### Sistema de Diseño Multiplataforma (`packages/core-*`, `packages/platform-*`)
 - `core-tokens` (OKLCH → CSS `@theme` y Kotlin), `core-bus` (`ReactiveBus`, FSM), `core-kinematics` (resortes analíticos, FLIP), `core-a11y` (`RovingTabindex`, `FocusTrapStack`), `platform-web` (React 19 + Tailwind v4) y `platform-android` (Jetpack Compose 1.13 + Skia).
@@ -76,26 +78,35 @@ flowchart TD
 
 ## Inicio Rápido y Verificación
 
-**Requisitos:** Node.js `>= 22.0.0` (para `node:sqlite` y WebCrypto `Ed25519`), npm `>= 10`.
+**Requisitos:** Node.js `>= 24.0.0` (para `node:sqlite`, WebCrypto `Ed25519` y PQC nativo `ML-KEM-768`/`ML-DSA-65`), npm `>= 10`.
 
 ```bash
 # 1. Instalar dependencias y enlazar workspaces
 npm install
 
-# 2. Compilar los 24 paquetes de LEXSANK_SDK v0.2.0 (tsc -b incremental)
+# 2. Compilar los 26 paquetes de LEXSANK_SDK v0.2.0 (tsc -b incremental)
 npm run build:v020
 
-# 3. Ejecutar gobernanza arquitectónica + todas las suites (40 pruebas automatizadas)
+# 3. Ejecutar gobernanza, 53 pruebas, verificación formal y fuzzing determinista
 npm run verify:all
+
+# 4. Generar SBOM reproducible CycloneDX 1.5
+npm run sbom
 ```
 
 ### Suites Incluidas en `npm run verify:all`
-- `scripts/audit-governance.mjs` — Verifica fronteras de capa, cero `any`, parametrización SQL y cabeceras en los **24 paquetes**.
+- `scripts/audit-governance.mjs` — Verifica fronteras de capa, cero `any`, parametrización SQL y cabeceras en los **26 paquetes**.
 - `scripts/tests/verify-v020.mjs` — **13/13** pruebas de contratos base y dominios.
 - `scripts/tests/stress-chaos-security-v020.mjs` — **8/8** escenarios de saturación (20k ops), fuerza bruta, caos, datos corruptos, inyección y amenazas IA/CPU/GPU 2024–2026.
 - `scripts/tests/verify-persistence.mjs` — **9/9** pruebas multi-motor (SQLite real `:memory:`, PostgreSQL, MySQL, `SAVEPOINT`, `OutboxWorker` HMAC, migraciones y telemetría SQL).
 - `scripts/tests/verify-p2p-transport.mjs` — **5/5** pruebas de frames `"LXSK"`/`0x4C53`, DWRR, backpressure, P2P multisig y **TCP loopback real (`node:net`)**.
 - `scripts/tests/verify-telemetry-audit.mjs` — **5/5** pruebas de W3C Trace Context (texto + 26B), `HdrHistogram`, `OtlpBatchExporter`, `ImmutableAuditLedger` (`HMAC` + `Ed25519`) y `TelemetryAuditBridge`.
+- `scripts/tests/verify-pqc.mjs` — **4/4** pruebas PQC (`X25519+ML-KEM-768`, `Ed25519+ML-DSA-65`, `ImmutableAuditLedger` anti-downgrade y `SoftwareHsmCustodyAdapter`).
+- `scripts/tests/verify-custody-adaptive.mjs` — **4/4** pruebas de custodia adaptativa (`detectHostingProfile`, fallback `software-node`, enclave TEE simulado con nonce/attestation y bloqueo HTTP inseguro).
+- `scripts/tests/verify-mls-hw-auth.mjs` — **2/2** pruebas de MAC/MLS O(1) (`canRead`/`canWrite`/`declassify`) y autenticación hardware opcional (`Passkey`/`YubiKey` con challenge binding y anti-clonación).
+- `scripts/tests/verify-tactical-resilience.mjs` — **3/3** pruebas de `DdilOutboxQueue`, `computeMissingDeltas`, `BftQuorumEngine` (anti-*equivocation*) y `TrafficShaper`.
+- `tooling/formal/verify-invariants.mjs` — Verificación formal exhaustiva (`mlsStates=1600`, `bftStatePairs=1280`, `violations=0`) + especificación [bft_mls_invariants.tla](tooling/formal/bft_mls_invariants.tla).
+- `tooling/fuzz/run-fuzz.mjs` — Fuzzing determinista (`4` targets x `2,500` iteraciones, `0` excepciones no controladas).
 
 ### Suites Avanzadas de Carga, *Break-It* y Base de Datos Viva
 | Comando | Alcance | Resultados Empíricos Verificados |
@@ -107,7 +118,11 @@ npm run verify:all
 | `npm run test:integration:scale` | Integración E2E multi-motor + **1,200 usuarios** en SQLite real + **6** casos de datos corruptos/fallos | **4/4** OK (`1,200/1,200` usuarios + Outbox HMAC entregados, `p95 = 3,168 µs`) |
 | `node --expose-gc ./scripts/tests/break-it-v020.mjs` | Sondas *Break-It* (15,000 niveles `canonicalJson`/`Equals`, 50k parciales 1B, ReDoS `*:**`, 5k `Ed25519` paralelos, 32 MiB OTLP) | **7/7** sondas superadas sin `RangeError` ni DoS (`50k` parciales en **122.7 ms**) |
 | `npm run test:soak:10m` | Prueba sostenida multi-núcleo rotativa (4 workers CPU) | **4,082,211 ops** en **480 s** (`0` errores inesperados, `maxHeap = 92.92 MB`) |
+| `node --expose-gc ./scripts/tests/load-dynamic-military-grade.mjs` | Carga dinámica E2E de todos los módulos avanzados (MLS, PQC, Custodia, CARTA+HW Auth, BFT, DDIL, TrafficShaper y caos) | **PASS** en **689.67 ms** (`100k` MLS, `150` PQC KEM **P95 = 1.29 ms**, `300` Passkey/YubiKey **P95 = 0.317 ms**, `50/50` BFT, `heapDelta = +1.54 MB`) |
 | `npm run test:db:live` | Integración viva contra **PostgreSQL 16** y **MySQL 8.0** (`docker-compose.test.yml` o GitHub Actions) | Valida `PERSISTENCE_DDL`, concurrencia `FOR UPDATE SKIP LOCKED`, idempotencia y `checkPersistenceHealth` |
+
+### Cadena de Suministro y CI/CD (SLSA)
+- Workflow [`.github/workflows/ci-slsa.yml`](.github/workflows/ci-slsa.yml): ejecuta `npm ci --ignore-scripts`, `build:v020`, `verify:all`, `npm audit --audit-level=high`, genera el SBOM CycloneDX 1.5 (`npm run sbom`) y firma procedencia de compilación vía OIDC (`actions/attest-build-provenance@v2`).
 
 ---
 

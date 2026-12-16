@@ -1,5 +1,5 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
-<!-- Creado: 2026-12-15 | Editado: 2026-12-15 -->
+<!-- Creado: 2026-12-15 | Editado: 2026-12-16 -->
 
 # BITÁCORA — LEXSANK_SDK
 
@@ -106,3 +106,11 @@
   2. Pequeño shift inicial (`CLS = 0.00007`) en `<SpatialTabsList>` $\rightarrow$ migrado a `useIsomorphicLayoutEffect` logrando **CLS = 0.000**.
 - **Bloque D (Android CI):** Añadidos jobs `web-browser-e2e` y `android-quality-gates` (JDK 17, Android SDK, Gradle 8.13, `testDebugUnitTest` + upload de `compose_metrics`) en `.github/workflows/ci-quality-gates.yml`.
 - **Verificación:** Playwright Chromium **2/2 PASS** (`axe-core` 0 violaciones críticas/serias, `CLS = 0`, 0 re-renders, CDP P95 `<= 2.5ms`), **49/49** tests unitarios/estrés OK, `release:check` PASS y `npm audit` **0 vulnerabilidades**.
+
+## 2026-12-16 — Endurecimiento Avanzado v0.2.0 (PQC, Custodia Rust/TEE, MLS, Hardware Auth, DDIL/BFT y SLSA)
+- **Criptografía Post-Cuántica Híbrida (`@lexsank/adapter-pqc-node`):** `X25519+ML-KEM-768` (`HKDF-SHA256` → clave de sesión 32B para ruta rápida `AES-256-GCM`), `Ed25519+ML-DSA-65`, `SoftwareHsmCustodyAdapter`, verificador SPKI cacheado (`createNodeHardwareSignatureVerifier`) y triple firma anti-downgrade en `ImmutableAuditLedger`.
+- **Custodia Adaptativa por Hosting (`@lexsank/adapter-custody-adaptive`):** Resolución en cascada (`tee-enclave` con validación HTTPS/loopback + `nonce` fresco → crate Rust `napi-rs` con `zeroize`/`mlock`/`VirtualLock` y `all_keys_locked()` → fallback `software-node` en cPanel/Serverless).
+- **MAC/MLS O(1) y Auth Hardware Opcional:** `SECURITY_LEVEL` / `SecurityLabel` en `core-kernel`, `MlsPolicyEngine` + `MlsCompartmentRegistry` (bitmasks `bigint`, *fail-closed* en etiquetas mixtas y `declassify()`) en `core-rbac`, y `HardwareAuthService` (`Passkey`/`TPM`/`YubiKey` opcional a elección del usuario + integración CARTA `step_up` + challenge binding + anti-clonación `signCount`) en `core-auth`.
+- **Resiliencia Táctica Opt-In:** `DdilOutboxQueue` (caché ordenada con flag `sortDirty`), `computeMissingDeltas` y `BftQuorumEngine` (quórum $2f+1$, aislamiento `tenantId`, anti-*equivocation*, poda acotada `maxRounds`) en `core-p2p`, más `TrafficShaper` (`standard` *zero-copy* / `padded` / `constant-rate`) en `core-transport`.
+- **Verificación Formal, Fuzzing y Supply Chain SLSA:** Especificación TLA+ + verificador exhaustivo (`tooling/formal/`, `1,600` estados MLS + `1,280` pares BFT), 4 fuzzers deterministas x `2,500` iteraciones (`tooling/fuzz/`), SBOM CycloneDX 1.5 reproducible (`tooling/supply-chain/generate-sbom.mjs`, hash SHA-256 de todos los `.js` de `dist/`) y workflow `.github/workflows/ci-slsa.yml`.
+- **Verificación:** `26` paquetes compilados (`violations=0`), `53/53` pruebas + formal + fuzzing PASS, `npm audit` `0` vulnerabilidades, y prueba de carga dinámica E2E (`load-dynamic-military-grade.mjs`) PASS en `689.67 ms` (PQC KEM P95 `1.29 ms`, HW Auth P95 `0.317 ms`, `heapDelta = +1.54 MB`).
