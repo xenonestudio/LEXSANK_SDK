@@ -124,6 +124,15 @@ export function createNodePqcKemProvider(): HybridKemProvider {
       info: Uint8Array = DEFAULT_HKDF_INFO
     ): Promise<Result<HybridKemEncapsulation, KernelError>> {
       try {
+      if (!isNodePqcSupported()) {
+        return err(
+          new KernelError({
+            code: "PQC_UNSUPPORTED_RUNTIME",
+            message: "Native ML-KEM-768 requires Node.js >= 24 (OpenSSL 3.5+)",
+            statusCode: 501
+          })
+        );
+      }
         const eph = crypto.generateKeyPairSync("x25519");
         const peerX25519 = importDerPub(peerPublicClassical);
         const sharedX25519 = crypto.diffieHellman({ privateKey: eph.privateKey, publicKey: peerX25519 });
@@ -156,6 +165,15 @@ export function createNodePqcKemProvider(): HybridKemProvider {
       info: Uint8Array = DEFAULT_HKDF_INFO
     ): Promise<Result<Uint8Array, KernelError>> {
       try {
+      if (!isNodePqcSupported()) {
+        return err(
+          new KernelError({
+            code: "PQC_UNSUPPORTED_RUNTIME",
+            message: "Native ML-KEM-768 requires Node.js >= 24 (OpenSSL 3.5+)",
+            statusCode: 501
+          })
+        );
+      }
         const privX25519 = importDerPriv(localKeyPair.privateKeyClassical);
         const ephPub = importDerPub(ciphertextClassical);
         const sharedX25519 = crypto.diffieHellman({ privateKey: privX25519, publicKey: ephPub });
