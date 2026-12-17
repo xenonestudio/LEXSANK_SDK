@@ -218,46 +218,50 @@ export function validateWorkflowTopology(
     );
   }
 
-  // DFS 3 colores para ciclos explicitamente acotados
+  // DFS iterativo de 3 colores para ciclos explicitamente acotados (sin riesgo de stack overflow)
   const color = new Map<string, 0 | 1 | 2>();
   for (const nodeId of Object.keys(graph.nodes)) color.set(nodeId, 0);
 
-  const dfs = (nodeId: string): Result<void, IntelligenceWorkflowError> => {
-    color.set(nodeId, 1);
-    for (const edge of adjacency.get(nodeId) ?? []) {
-      const c = color.get(edge.toNodeId) ?? 0;
-      if (c === 1) {
-        if (!edge.isBackEdge || !edge.maxTraversals || edge.maxTraversals < 1) {
-          return err(
-            new IntelligenceWorkflowError(
-              "WORKFLOW_UNBOUNDED_CYCLE",
-              "Ciclo detectado sin isBackEdge=true y maxTraversals >= 1.",
-              400,
-              { edgeId: edge.edgeId, fromNodeId: edge.fromNodeId, toNodeId: edge.toNodeId }
-            )
-          );
-        }
-        if (edge.maxTraversals > budget.maxNodeRevisits) {
-          return err(
-            new IntelligenceWorkflowError(
-              "WORKFLOW_CYCLE_EXCEEDS_REVISIT_BUDGET",
-              "maxTraversals supera budget.maxNodeRevisits.",
-              400,
-              { edgeId: edge.edgeId, maxTraversals: edge.maxTraversals }
-            )
-          );
-        }
-      } else if (c === 0) {
-        const sub = dfs(edge.toNodeId);
-        if (!sub.ok) return sub;
-      }
-    }
-    color.set(nodeId, 2);
-    return ok(undefined);
-  };
+  const stack: Array<{ nodeId: string; edgeIdx: number }> = [{ nodeId: graph.entryNodeId, edgeIdx: 0 }];
+  color.set(graph.entryNodeId, 1);
 
-  const dfsRes = dfs(graph.entryNodeId);
-  if (!dfsRes.ok) return dfsRes;
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1]!;
+    const outEdges = adjacency.get(frame.nodeId) ?? [];
+    if (frame.edgeIdx >= outEdges.length) {
+      color.set(frame.nodeId, 2);
+      stack.pop();
+      continue;
+    }
+
+    const edge = outEdges[frame.edgeIdx++]!;
+    const c = color.get(edge.toNodeId) ?? 0;
+    if (c === 1) {
+      if (!edge.isBackEdge || !Number.isSafeInteger(edge.maxTraversals) || (edge.maxTraversals ?? 0) < 1) {
+        return err(
+          new IntelligenceWorkflowError(
+            "WORKFLOW_UNBOUNDED_CYCLE",
+            "Ciclo detectado sin isBackEdge=true y maxTraversals >= 1.",
+            400,
+            { edgeId: edge.edgeId, fromNodeId: edge.fromNodeId, toNodeId: edge.toNodeId }
+          )
+        );
+      }
+      if ((edge.maxTraversals ?? 0) > budget.maxNodeRevisits) {
+        return err(
+          new IntelligenceWorkflowError(
+            "WORKFLOW_CYCLE_EXCEEDS_REVISIT_BUDGET",
+            "maxTraversals supera budget.maxNodeRevisits.",
+            400,
+            { edgeId: edge.edgeId, maxTraversals: edge.maxTraversals }
+          )
+        );
+      }
+    } else if (c === 0) {
+      color.set(edge.toNodeId, 1);
+      stack.push({ nodeId: edge.toNodeId, edgeIdx: 0 });
+    }
+  }
 
   return ok({
     graph,

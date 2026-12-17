@@ -32,15 +32,37 @@ export class W3CSecurityContextNormalizer {
       return err(new SecurityError("INVALID_INPUT", "traceparent contiene IDs nulos.", 400));
     }
 
-    const lexsankState: Record<string, string> = {};
+    const ALLOWED_STATE_KEYS = new Set(["t", "tier", "r", "s", "v"]);
+    const lexsankState: Record<string, string> = Object.create(null) as Record<string, string>;
+    let lexsankEntries = 0;
     if (headers.tracestate) {
       for (const part of headers.tracestate.split(",")) {
         const trimmed = part.trim();
         if (!trimmed.startsWith("lexsank-sec=")) continue;
+        lexsankEntries++;
+        if (lexsankEntries > 1) {
+          return err(
+            new SecurityError("TENANT_MISMATCH", "Multiples entradas lexsank-sec en tracestate no permitidas.", 403)
+          );
+        }
         const val = trimmed.slice("lexsank-sec=".length);
         for (const kv of val.split(";")) {
-          const [k, v] = kv.split(":");
-          if (k && v) lexsankState[k.trim()] = v.trim();
+          const sep = kv.indexOf(":");
+          if (sep <= 0) continue;
+          const k = kv.slice(0, sep).trim();
+          const v = kv.slice(sep + 1).trim();
+          if (k && v && ALLOWED_STATE_KEYS.has(k)) {
+            if (k === "t" && v !== authenticatedTenantId) {
+              return err(
+                new SecurityError(
+                  "TENANT_MISMATCH",
+                  "Intento de spoofing de tenantId detectado en tracestate lexsank-sec.",
+                  403
+                )
+              );
+            }
+            lexsankState[k] = v;
+          }
         }
       }
     }
@@ -56,14 +78,19 @@ export class W3CSecurityContextNormalizer {
       );
     }
 
-    const baggage: Record<string, string> = {};
+    const baggage: Record<string, string> = Object.create(null) as Record<string, string>;
     if (headers.baggage) {
       for (const pair of headers.baggage.split(",")) {
-        const [rawKey, rawVal] = pair.split("=");
-        if (!rawKey || rawVal === undefined) continue;
-        const k = rawKey.trim().toLowerCase();
+        const sep = pair.indexOf("=");
+        if (sep <= 0) continue;
+        const k = pair.slice(0, sep).trim().toLowerCase();
         if (!ALLOWED_BAGGAGE_KEYS.has(k)) continue;
-        baggage[k] = decodeURIComponent(rawVal.trim());
+        const rawVal = pair.slice(sep + 1).trim();
+        try {
+          baggage[k] = decodeURIComponent(rawVal);
+        } catch {
+          return err(new SecurityError("INVALID_INPUT", `Valor baggage malformado para clave ${k}.`, 400));
+        }
       }
     }
 

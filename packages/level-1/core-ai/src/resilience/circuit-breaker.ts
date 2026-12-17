@@ -95,11 +95,13 @@ export class HybridCircuitBreaker {
     this.#consecutiveTimeouts = 0;
     this.#pushSample({ atMs: now, failed: false, ttftMs });
     if (this.#state === "HALF_OPEN") {
+      this.#halfOpenProbes = Math.max(0, this.#halfOpenProbes - 1);
       this.#halfOpenSuccesses++;
       if (this.#halfOpenSuccesses >= this.#config.halfOpenSuccessThreshold) {
         this.#state = "CLOSED";
         this.#openCount = 0;
         this.#halfOpenProbes = 0;
+        this.#halfOpenSuccesses = 0;
       }
     }
   }

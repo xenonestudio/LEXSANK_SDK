@@ -65,7 +65,9 @@ export interface IntelligenceExecutionPorts {
 function resolvePath(root: Readonly<Record<string, unknown>>, fieldPath: string): unknown {
   let curr: unknown = root;
   for (const part of fieldPath.split(".")) {
+    if (part === "__proto__" || part === "constructor" || part === "prototype") return undefined;
     if (curr === null || curr === undefined || typeof curr !== "object") return undefined;
+    if (!Object.hasOwn(curr, part)) return undefined;
     curr = (curr as Record<string, unknown>)[part];
   }
   return curr;
@@ -126,6 +128,34 @@ export class AgentWorkflowEngine {
     const topologyRes = validateWorkflowTopology(graph, context);
     if (!topologyRes.ok) return topologyRes;
     const topology = topologyRes.value;
+
+    if (resumedState) {
+      if (
+        resumedState.tenantId !== context.tenantId ||
+        resumedState.tenantId !== graph.tenantId ||
+        resumedState.graphId !== graph.graphId ||
+        resumedState.graphVersion !== graph.version
+      ) {
+        return err(
+          new IntelligenceWorkflowError(
+            "WORKFLOW_RESUME_MISMATCH",
+            "El estado reanudado no corresponde al tenant, grafo o version solicitada.",
+            403
+          )
+        );
+      }
+      for (const nid of resumedState.activeNodeIds) {
+        if (!Object.hasOwn(graph.nodes, nid)) {
+          return err(
+            new IntelligenceWorkflowError(
+              "WORKFLOW_RESUME_INVALID_NODE",
+              `El estado reanudado referencia un nodo inexistente: ${nid}.`,
+              400
+            )
+          );
+        }
+      }
+    }
 
     const wallStartMs = this.#clock.nowMs();
     let slots: Record<string, unknown> = resumedState ? { ...resumedState.slots } : { ...initialSlots };
@@ -313,6 +343,13 @@ export class AgentWorkflowEngine {
             break;
           }
           edgeTraversals[edge.edgeId] = count;
+          const targetNode = graph.nodes[edge.toNodeId];
+          if (
+            targetNode?.kind === "PARALLEL_JOIN" &&
+            nextFrontier.some((f) => f.nodeId === edge.toNodeId)
+          ) {
+            continue;
+          }
           nextFrontier.push({
             nodeId: edge.toNodeId,
             branchId: val.node.kind === "PARALLEL_FAN_OUT" ? `${val.item.branchId}.b${i}` : val.item.branchId,

@@ -43,7 +43,13 @@ export class MutualTlsTenantVerifier {
     anchor: TenantTrustAnchor
   ): Result<VerifiedMtlsPeerIdentity, SecurityError> {
     const nowMs = this.#clock.nowMs();
-    if (nowMs < cert.notBeforeMs || nowMs >= cert.notAfterMs) {
+    if (
+      !Number.isFinite(cert.notBeforeMs) ||
+      !Number.isFinite(cert.notAfterMs) ||
+      cert.notBeforeMs >= cert.notAfterMs ||
+      nowMs < cert.notBeforeMs ||
+      nowMs >= cert.notAfterMs
+    ) {
       return err(
         new SecurityError(
           "MTLS_VERIFICATION_FAILED",
@@ -63,19 +69,33 @@ export class MutualTlsTenantVerifier {
       );
     }
 
+    let matchedIdentity: VerifiedMtlsPeerIdentity | undefined;
     for (const uri of cert.sanUris) {
       const match = SPIFFE_REGEX.exec(uri);
       if (!match) continue;
       const [, trustDomain, certTenant, workloadId] = match;
-      if (trustDomain === anchor.spiffeTrustDomain && certTenant === anchor.tenantId && workloadId) {
-        return ok({
+      if (trustDomain !== anchor.spiffeTrustDomain || certTenant !== anchor.tenantId) {
+        return err(
+          new SecurityError(
+            "MTLS_VERIFICATION_FAILED",
+            `Certificado contiene SPIFFE SAN conflictivo para otro tenant/trust-domain.`,
+            403
+          )
+        );
+      }
+      if (workloadId && !matchedIdentity) {
+        matchedIdentity = {
           tenantId: anchor.tenantId,
           spiffeId: uri,
           workloadId,
           fingerprintSha256Hex: cert.fingerprintSha256Hex,
           verifiedAtMs: nowMs,
-        });
+        };
       }
+    }
+
+    if (matchedIdentity) {
+      return ok(matchedIdentity);
     }
 
     return err(

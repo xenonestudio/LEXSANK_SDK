@@ -16,9 +16,10 @@ export class LockFreeSecurityRingBuffer<T> {
   readonly #control: Int32Array;
 
   constructor(capacity: number) {
-    // Asegurar potencia de 2 >= 2
+    // Asegurar potencia de 2 en [2, 2^30] evitando overflow de 32 bits
+    const clamped = Number.isFinite(capacity) ? Math.min(Math.max(Math.trunc(capacity), 2), 0x40000000) : 2;
     let pow2 = 2;
-    while (pow2 < capacity) pow2 <<= 1;
+    while (pow2 < clamped && pow2 < 0x40000000) pow2 <<= 1;
     this.#capacity = pow2;
     this.#mask = pow2 - 1;
     this.#slots = new Array<T | undefined>(pow2);

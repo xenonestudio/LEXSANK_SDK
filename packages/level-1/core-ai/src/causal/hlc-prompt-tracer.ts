@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, redactObject } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { BoundedHlcClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
@@ -46,7 +46,7 @@ export interface CausalTraceError {
 export function compareHlcStamps(a: HlcStamp, b: HlcStamp): number {
   if (a.physicalMs !== b.physicalMs) return a.physicalMs - b.physicalMs;
   if (a.logical !== b.logical) return a.logical - b.logical;
-  return a.nodeId.localeCompare(b.nodeId);
+  return a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0;
 }
 
 export class CausalPromptDag {
@@ -94,7 +94,15 @@ export class CausalPromptDag {
     }
 
     const sortedParents = [...new Set(params.parentCids)].sort();
-    const canonicalPayload = canonicalJson(params.payload);
+    let canonicalPayload: string;
+    try {
+      canonicalPayload = canonicalJson(redactObject(params.payload));
+    } catch (e) {
+      return err({
+        code: "NON_CANONICAL_PAYLOAD",
+        message: `Payload no canonizable: ${String(e)}`,
+      });
+    }
     const payloadDigest = await digestHex("SHA-256", canonicalPayload);
     const nodeCid = await digestHex(
       "SHA-256",

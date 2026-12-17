@@ -26,7 +26,7 @@
     "test:soak:10m": "node ./scripts/tests/soak-10m-multicore-v020.mjs",
     "test:integration:scale": "node ./scripts/tests/integration-db-scale-v020.mjs",
     "test:db:live": "node ./scripts/tests/verify-persistence-live.mjs",
-    "verify:all": "node ./scripts/audit-governance.mjs && node ./scripts/tests/verify-v020.mjs && node ./scripts/tests/stress-chaos-security-v020.mjs && node ./scripts/tests/verify-persistence.mjs && node ./scripts/tests/verify-p2p-transport.mjs && node ./scripts/tests/verify-telemetry-audit.mjs && node ./scripts/tests/verify-pqc.mjs && node ./scripts/tests/verify-custody-adaptive.mjs && node ./scripts/tests/verify-mls-hw-auth.mjs && node ./scripts/tests/verify-tactical-resilience.mjs && node ./tooling/formal/verify-invariants.mjs && node ./tooling/fuzz/run-fuzz.mjs",
+    "verify:all": "node ./scripts/audit-governance.mjs && node ./scripts/tests/verify-v020.mjs && node ./scripts/tests/stress-chaos-security-v020.mjs && node ./scripts/tests/verify-persistence.mjs && node ./scripts/tests/verify-p2p-transport.mjs && node ./scripts/tests/verify-telemetry-audit.mjs && node ./scripts/tests/verify-pqc.mjs && node ./scripts/tests/verify-custody-adaptive.mjs && node ./scripts/tests/verify-mls-hw-auth.mjs && node ./scripts/tests/verify-tactical-resilience.mjs && node ./scripts/tests/verify-nexus-v020.mjs && node ./tooling/formal/verify-invariants.mjs && node ./tooling/fuzz/run-fuzz.mjs",
     "formal:check": "node ./tooling/formal/verify-invariants.mjs",
     "fuzz": "node ./tooling/fuzz/run-fuzz.mjs",
     "sbom": "node ./tooling/supply-chain/generate-sbom.mjs",

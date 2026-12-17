@@ -28,6 +28,12 @@ export class DxrSecurityIngestPipeline {
   }
 
   public enqueue(item: DxrEnvelopeItem): Result<void, SecurityError> {
+    if (item.tenantId !== item.trace.tenantId) {
+      this.#dropped++;
+      return err(
+        new SecurityError("TENANT_MISMATCH", "tenantId del item DXR no coincide con la traza.", 403)
+      );
+    }
     const ratio = this.#ring.size / this.#ring.capacity;
     this.#updateWatermark(ratio);
 
@@ -43,7 +49,12 @@ export class DxrSecurityIngestPipeline {
     }
 
     const tenantDepth = this.#tenantCounts.get(item.tenantId) ?? 0;
-    if (!item.isCritical && tenantDepth >= this.#config.maxQueuedPerTenant) {
+    const criticalCap = Math.min(
+      this.#ring.capacity,
+      Math.max(this.#config.maxQueuedPerTenant * 2, Math.floor(this.#ring.capacity * 0.25))
+    );
+    const tenantLimit = item.isCritical ? criticalCap : this.#config.maxQueuedPerTenant;
+    if (tenantDepth >= tenantLimit) {
       this.#dropped++;
       return err(
         new SecurityError(

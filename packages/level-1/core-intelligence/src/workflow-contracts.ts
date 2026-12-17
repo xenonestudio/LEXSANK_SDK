@@ -123,7 +123,7 @@ export interface WorkflowBlackboardState {
 export function compareHlcStamps(a: HlcStamp, b: HlcStamp): number {
   if (a.physicalMs !== b.physicalMs) return a.physicalMs - b.physicalMs;
   if (a.logical !== b.logical) return a.logical - b.logical;
-  return a.nodeId.localeCompare(b.nodeId);
+  return a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0;
 }
 
 export class IntelligenceWorkflowError extends KernelError {

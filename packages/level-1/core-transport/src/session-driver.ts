@@ -146,6 +146,7 @@ export class MultiplexedSessionDriver implements TransportSession {
   private readonly onGoAwayCallback: ((lastProcessedMsgId: number, reasonCode: number) => void) | undefined;
   private readonly onChannelCloseCallback: ((channelId: number, reasonCode: number) => void) | undefined;
   private lastProcessedMsgId = 0;
+  private readonly pendingCreditGrants = new Map<number, number>();
 
   public constructor(
     private readonly port: RawDatagramPort,
@@ -231,14 +232,31 @@ export class MultiplexedSessionDriver implements TransportSession {
     };
   }
 
+  private flushPendingCreditGrants(): void {
+    if (this.currentState !== "OPEN" || this.pendingCreditGrants.size === 0) return;
+    for (const [channelId, grantedBytes] of this.pendingCreditGrants.entries()) {
+      if (grantedBytes <= 0) continue;
+      const grant = encodeControlMessage({
+        opcode: CONTROL_OPCODE_CREDIT_GRANT,
+        targetChannelId: channelId,
+        grantedBytes
+      });
+      const enq = this.scheduler.enqueue(0, grant, undefined, MUX_FLAG_CONTROL);
+      if (enq.ok) {
+        this.pendingCreditGrants.delete(channelId);
+      }
+    }
+  }
+
   public pump(): number {
+    this.flushPendingCreditGrants();
     let sent = 0;
     while (this.currentState !== "CLOSED" && this.port.canSend()) {
       const next = this.scheduler.nextFrame();
       if (!next.ok || next.value === null) break;
-      const accepted = this.port.sendFrame(next.value);
+      const okToContinue = this.port.sendFrame(next.value);
       sent += 1;
-      if (!accepted) break;
+      if (!okToContinue) break;
     }
     return sent;
   }
@@ -267,14 +285,10 @@ export class MultiplexedSessionDriver implements TransportSession {
       }
     }
 
-    // Automatically grant consumed bytes back to peer on Channel 0
+    // Coalesce consumed bytes into pending CREDIT_GRANT per channel and flush via pump()
     if (msg.payload.byteLength > 0 && this.currentState === "OPEN") {
-      const grant = encodeControlMessage({
-        opcode: CONTROL_OPCODE_CREDIT_GRANT,
-        targetChannelId: msg.channelId,
-        grantedBytes: msg.payload.byteLength
-      });
-      this.scheduler.enqueue(0, grant, undefined, MUX_FLAG_CONTROL);
+      const prev = this.pendingCreditGrants.get(msg.channelId) ?? 0;
+      this.pendingCreditGrants.set(msg.channelId, prev + msg.payload.byteLength);
       this.pump();
     }
 

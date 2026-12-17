@@ -25,8 +25,11 @@ export interface TeeEnclaveClientOptions {
   readonly timeoutMs?: number;
   readonly expectedMeasurement?: string;
   readonly authToken?: string;
+  /** Only honored outside NODE_ENV=production; loopback HTTP is always allowed. */
   readonly allowInsecureHttp?: boolean;
   readonly quoteTtlMs?: number;
+  readonly maxQuoteAgeMs?: number;
+  readonly verifyQuote?: (quote: AttestationQuote) => Promise<boolean> | boolean;
   readonly clock?: ClockProvider;
 }
 
@@ -43,7 +46,9 @@ function validateEnclaveEndpoint(endpoint: string, allowInsecureHttp: boolean): 
     return err(new KernelError({ code: "TEE_INVALID_ENDPOINT", message: "Invalid TEE enclave URL", statusCode: 400 }));
   }
   const isHttps = parsed.protocol === "https:";
-  const isLocalHttp = parsed.protocol === "http:" && (isLoopbackHost(parsed.hostname) || allowInsecureHttp);
+  const isProduction = typeof process !== "undefined" && process.env?.["NODE_ENV"] === "production";
+  const allowNonLoopbackHttp = allowInsecureHttp && !isProduction;
+  const isLocalHttp = parsed.protocol === "http:" && (isLoopbackHost(parsed.hostname) || allowNonLoopbackHttp);
   if (!isHttps && !isLocalHttp) {
     return err(
       new KernelError({
@@ -112,6 +117,8 @@ export class TeeEnclaveCustodyAdapter implements SecureCustodyProvider {
   private readonly authToken: string | undefined;
   private readonly hostingProfile: HostingProfile;
   private readonly quoteTtlMs: number;
+  private readonly maxQuoteAgeMs: number;
+  private readonly verifyQuoteFn: ((quote: AttestationQuote) => Promise<boolean> | boolean) | undefined;
   private readonly clock: ClockProvider;
   private cachedQuote: AttestationQuote | undefined;
   private cachedQuoteAtMs = 0;
@@ -125,6 +132,8 @@ export class TeeEnclaveCustodyAdapter implements SecureCustodyProvider {
     this.authToken = options.authToken;
     this.hostingProfile = options.hostingProfile;
     this.quoteTtlMs = Math.max(5_000, options.quoteTtlMs ?? 60_000);
+    this.maxQuoteAgeMs = Math.max(5_000, options.maxQuoteAgeMs ?? this.quoteTtlMs);
+    this.verifyQuoteFn = options.verifyQuote;
     this.clock = options.clock ?? new SystemClock();
     this.cachedQuote = initialQuote;
     if (initialQuote) this.cachedQuoteAtMs = this.clock.nowMs();
@@ -234,8 +243,48 @@ export class TeeEnclaveCustodyAdapter implements SecureCustodyProvider {
       }
     }
 
+    if (!res.value.signatureHex || !/^[0-9a-f]+$/i.test(res.value.signatureHex.trim())) {
+      return err(
+        new KernelError({
+          code: "TEE_ATTESTATION_INVALID_QUOTE",
+          message: "TEE attestation quote signatureHex is missing or malformed",
+          statusCode: 403
+        })
+      );
+    }
+
+    const issuedMs = Date.parse(res.value.issuedAtIso);
+    const nowMs = this.clock.nowMs();
+    if (!Number.isFinite(issuedMs) || nowMs - issuedMs > this.maxQuoteAgeMs || issuedMs - nowMs > 30_000) {
+      return err(
+        new KernelError({
+          code: "TEE_ATTESTATION_EXPIRED",
+          message: "TEE attestation quote timestamp is expired or outside skew window",
+          statusCode: 403
+        })
+      );
+    }
+
+    if (this.verifyQuoteFn) {
+      let verified = false;
+      try {
+        verified = await this.verifyQuoteFn(res.value);
+      } catch {
+        verified = false;
+      }
+      if (!verified) {
+        return err(
+          new KernelError({
+            code: "TEE_ATTESTATION_SIGNATURE_INVALID",
+            message: "TEE attestation quote cryptographic signature verification failed",
+            statusCode: 403
+          })
+        );
+      }
+    }
+
     this.cachedQuote = res.value;
-    this.cachedQuoteAtMs = this.clock.nowMs();
+    this.cachedQuoteAtMs = nowMs;
     return ok(res.value);
   }
 

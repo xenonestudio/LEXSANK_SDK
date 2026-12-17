@@ -108,7 +108,7 @@ await runTest("TEE Enclave adapter over HTTP with attestation & fail-closed vs f
               enclaveMeasurement: expectedMeasurement,
               nonce,
               signatureHex: "deadbeef",
-              issuedAtIso: "2026-12-16T00:00:00.000Z"
+              issuedAtIso: new Date().toISOString()
             }
           })
         );

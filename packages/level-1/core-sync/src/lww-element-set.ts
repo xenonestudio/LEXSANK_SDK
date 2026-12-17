@@ -77,6 +77,9 @@ export class LwwElementSet<T> {
     if (!active.ok) {
       return err(new SyncConvergenceError(active.error.code, active.error.message));
     }
+    if (context.tenantId !== this.tenantId) {
+      return err(new SyncConvergenceError("SYNC_TENANT_MISMATCH", "ExecutionContext tenantId does not match LwwElementSet tenantId."));
+    }
 
     const stamp = this.hlc.now();
     const causalParents = this.collectCausalParents(elementKey);
@@ -96,7 +99,7 @@ export class LwwElementSet<T> {
     if (!digestRes.ok) return digestRes;
 
     const op: IncrementalOperation<T> = { ...unsignedOp, opId: digestRes.value };
-    const applyRes = this.applyOperation(op);
+    const applyRes = this.applyOperation(op, true);
     if (!applyRes.ok) return applyRes;
 
     this.enqueueOutbox(op);
@@ -111,6 +114,9 @@ export class LwwElementSet<T> {
     const active = assertActiveContext(context);
     if (!active.ok) {
       return err(new SyncConvergenceError(active.error.code, active.error.message));
+    }
+    if (context.tenantId !== this.tenantId) {
+      return err(new SyncConvergenceError("SYNC_TENANT_MISMATCH", "ExecutionContext tenantId does not match LwwElementSet tenantId."));
     }
 
     const stamp = this.hlc.now();
@@ -130,7 +136,7 @@ export class LwwElementSet<T> {
     if (!digestRes.ok) return digestRes;
 
     const op: IncrementalOperation<T> = { ...unsignedOp, opId: digestRes.value };
-    const applyRes = this.applyOperation(op);
+    const applyRes = this.applyOperation(op, true);
     if (!applyRes.ok) return applyRes;
 
     this.enqueueOutbox(op);
@@ -138,7 +144,8 @@ export class LwwElementSet<T> {
   }
 
   public applyOperation(
-    op: IncrementalOperation<T>
+    op: IncrementalOperation<T>,
+    isLocalOrigin = false
   ): Result<LwwApplyOutcome, SyncConvergenceError> {
     if (op.tenantId !== this.tenantId || op.namespace !== this.namespace) {
       return err(
@@ -155,6 +162,18 @@ export class LwwElementSet<T> {
       );
     }
 
+    if (
+      !op.opId ||
+      !Number.isSafeInteger(op.hlc.physicalMs) ||
+      op.hlc.physicalMs < 0 ||
+      !Number.isSafeInteger(op.hlc.logical) ||
+      op.hlc.logical < 0
+    ) {
+      return err(
+        new SyncConvergenceError("SYNC_INVALID_OPERATION", "Operation contains invalid opId or non-finite HLC stamp.")
+      );
+    }
+
     if (this.seenOpIds.has(op.opId)) {
       return ok({
         applied: false,
@@ -164,7 +183,7 @@ export class LwwElementSet<T> {
       });
     }
 
-    if (op.replicaId !== this.replicaId) {
+    if (!isLocalOrigin) {
       const rx = this.hlc.receive(op.hlc);
       if (!rx.ok) {
         return err(
@@ -223,6 +242,8 @@ export class LwwElementSet<T> {
     let removesUpdated = 0;
 
     for (const [key, remoteAdd] of Object.entries(snapshot.adds)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+      if (!Number.isSafeInteger(remoteAdd.hlc.physicalMs) || !Number.isSafeInteger(remoteAdd.hlc.logical)) continue;
       const localAdd = this.adds.get(key);
       if (!localAdd || compareHlcStamps(remoteAdd.hlc, localAdd.hlc) > 0) {
         this.adds.set(key, remoteAdd);
@@ -232,6 +253,8 @@ export class LwwElementSet<T> {
     }
 
     for (const [key, remoteRemove] of Object.entries(snapshot.removes)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+      if (!Number.isSafeInteger(remoteRemove.hlc.physicalMs) || !Number.isSafeInteger(remoteRemove.hlc.logical)) continue;
       const localRemove = this.removes.get(key);
       if (!localRemove || compareHlcStamps(remoteRemove.hlc, localRemove.hlc) > 0) {
         this.removes.set(key, remoteRemove);
@@ -272,20 +295,23 @@ export class LwwElementSet<T> {
   }
 
   public getFrontierClock(): Readonly<Record<string, HlcStamp>> {
-    const out: Record<string, HlcStamp> = {};
+    const out: Record<string, HlcStamp> = Object.create(null) as Record<string, HlcStamp>;
     for (const [replica, stamp] of this.frontierClock.entries()) {
+      if (replica === "__proto__" || replica === "constructor" || replica === "prototype") continue;
       out[replica] = stamp;
     }
     return out;
   }
 
   public exportSnapshot(): LwwElementSnapshot<T> {
-    const adds: Record<string, LwwAddRecord<T>> = {};
+    const adds: Record<string, LwwAddRecord<T>> = Object.create(null) as Record<string, LwwAddRecord<T>>;
     for (const [key, rec] of this.adds.entries()) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
       adds[key] = rec;
     }
-    const removes: Record<string, LwwRemoveRecord> = {};
+    const removes: Record<string, LwwRemoveRecord> = Object.create(null) as Record<string, LwwRemoveRecord>;
     for (const [key, rec] of this.removes.entries()) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
       removes[key] = rec;
     }
     return {
@@ -305,7 +331,7 @@ export class LwwElementSet<T> {
     for (const [key, remRec] of this.removes.entries()) {
       if (compareHlcStamps(remRec.hlc, stableHorizonHlc) <= 0) {
         const addRec = this.adds.get(key);
-        if (!addRec || compareHlcStamps(addRec.hlc, remRec.hlc) < 0) {
+        if (!addRec || compareHlcStamps(addRec.hlc, remRec.hlc) <= 0) {
           this.removes.delete(key);
           this.adds.delete(key);
           purged += 1;

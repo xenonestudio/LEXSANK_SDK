@@ -130,7 +130,13 @@ export class BoundedHlcClock {
 
   public receive(remote: HlcStamp): { readonly ok: true; readonly value: HlcStamp } | { readonly ok: false; readonly code: "HLC_DRIFT_EXCEEDED" } {
     const pt = this.clock.nowMs();
-    if (remote.physicalMs - pt > this.maxDriftMs) {
+    if (
+      !Number.isSafeInteger(remote.physicalMs) ||
+      remote.physicalMs < 0 ||
+      !Number.isSafeInteger(remote.logical) ||
+      remote.logical < 0 ||
+      remote.physicalMs - pt > this.maxDriftMs
+    ) {
       return { ok: false, code: "HLC_DRIFT_EXCEEDED" };
     }
     const maxPhys = Math.max(pt, this.lastPhysicalMs, remote.physicalMs);

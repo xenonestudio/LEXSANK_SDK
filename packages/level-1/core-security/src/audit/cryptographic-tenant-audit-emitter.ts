@@ -25,7 +25,10 @@ function bytesToHex(bytes: Uint8Array): string {
   return out;
 }
 
-function hexToBytes(hex: string): Uint8Array {
+function hexToBytes(hex: string): Uint8Array | null {
+  if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
+    return null;
+  }
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < bytes.length; i++) {
     bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
@@ -50,6 +53,7 @@ export class CryptographicTenantAuditEmitter {
   readonly #signer: SecurityTraceSignerPort;
   readonly #hlc: BoundedHlcClock;
   readonly #chains = new Map<TenantId, TenantChainState>();
+  readonly #locks = new Map<TenantId, Promise<void>>();
 
   constructor(nodeId: string, signer: SecurityTraceSignerPort, clock?: ClockProvider) {
     this.#signer = signer;
@@ -66,46 +70,66 @@ export class CryptographicTenantAuditEmitter {
     spanId?: string;
     payload: Record<string, unknown>;
   }): Promise<Result<SignedSecurityAuditTrace, SecurityError>> {
-    let state = this.#chains.get(params.tenantId);
-    if (!state) {
-      state = {
-        sequence: 0,
-        lastHashHex: await computeTenantGenesisHash(params.tenantId),
-      };
-      this.#chains.set(params.tenantId, state);
-    }
-
-    const hlc = this.#hlc.now();
-    const sequence = state.sequence + 1;
-    const unsigned: UnsignedSecurityAuditTrace = {
-      traceEventId: `aud-${params.tenantId}-${sequence}-${hlc.physicalMs}`,
-      tenantId: params.tenantId,
-      sequence,
-      previousHashHex: state.lastHashHex,
-      hlc,
-      ...(params.actorId !== undefined ? { actorId: params.actorId } : {}),
-      action: params.action,
-      severity: params.severity,
-      outcome: params.outcome,
-      ...(params.traceId !== undefined ? { traceId: params.traceId } : {}),
-      ...(params.spanId !== undefined ? { spanId: params.spanId } : {}),
-      payload: redactObject(params.payload),
-    };
-
-    const canonical = canonicalizeUnsignedTrace(unsigned);
-    const traceHashHex = await digestHex("SHA-256", canonical);
-    const sigRes = await this.#signer.sign(TEXT_ENCODER.encode(canonical));
-    if (!sigRes.ok) return sigRes;
-
-    state.sequence = sequence;
-    state.lastHashHex = traceHashHex;
-
-    return ok({
-      ...unsigned,
-      traceHashHex,
-      signerKeyId: this.#signer.keyId,
-      signatureHex: bytesToHex(sigRes.value),
+    const prevLock = this.#locks.get(params.tenantId) ?? Promise.resolve();
+    let release!: () => void;
+    const nextLock = new Promise<void>((resolve) => {
+      release = resolve;
     });
+    const chained = prevLock.then(() => nextLock);
+    this.#locks.set(params.tenantId, chained);
+    await prevLock;
+
+    try {
+      let state = this.#chains.get(params.tenantId);
+      if (!state) {
+        state = {
+          sequence: 0,
+          lastHashHex: await computeTenantGenesisHash(params.tenantId),
+        };
+        this.#chains.set(params.tenantId, state);
+      }
+
+      const hlc = this.#hlc.now();
+      const sequence = state.sequence + 1;
+      const unsigned: UnsignedSecurityAuditTrace = {
+        traceEventId: `aud-${params.tenantId}-${sequence}-${hlc.physicalMs}`,
+        tenantId: params.tenantId,
+        sequence,
+        previousHashHex: state.lastHashHex,
+        hlc,
+        ...(params.actorId !== undefined ? { actorId: params.actorId } : {}),
+        action: params.action,
+        severity: params.severity,
+        outcome: params.outcome,
+        ...(params.traceId !== undefined ? { traceId: params.traceId } : {}),
+        ...(params.spanId !== undefined ? { spanId: params.spanId } : {}),
+        payload: redactObject(params.payload),
+      };
+
+      const canonical = canonicalizeUnsignedTrace(unsigned);
+      const traceHashHex = await digestHex("SHA-256", canonical);
+      const sigRes = await this.#signer.sign(TEXT_ENCODER.encode(canonical));
+      if (!sigRes.ok) return sigRes;
+
+      state.sequence = sequence;
+      state.lastHashHex = traceHashHex;
+
+      return ok({
+        ...unsigned,
+        traceHashHex,
+        signerKeyId: this.#signer.keyId,
+        signatureHex: bytesToHex(sigRes.value),
+      });
+    } catch (e) {
+      return err(
+        new SecurityError("CRYPTO_UNAVAILABLE", `Error emitiendo traza de auditoria: ${String(e)}`, 500)
+      );
+    } finally {
+      release();
+      if (this.#locks.get(params.tenantId) === chained) {
+        this.#locks.delete(params.tenantId);
+      }
+    }
   }
 }
 
@@ -143,12 +167,25 @@ export async function verifyTenantAuditChain(
       ...(t.spanId !== undefined ? { spanId: t.spanId } : {}),
       payload: t.payload,
     };
-    const canonical = canonicalizeUnsignedTrace(unsigned);
-    const computedHash = await digestHex("SHA-256", canonical);
+    let canonical: string;
+    let computedHash: string;
+    try {
+      canonical = canonicalizeUnsignedTrace(unsigned);
+      computedHash = await digestHex("SHA-256", canonical);
+    } catch (e) {
+      return err(new SecurityError("CRYPTO_UNAVAILABLE", `Error verificando traza ${t.sequence}: ${String(e)}`, 500));
+    }
     if (!timingSafeEqualHex(computedHash, t.traceHashHex)) {
       return err(new SecurityError("AUDIT_CHAIN_BROKEN", `Hash manipulado en secuencia ${t.sequence}.`, 409));
     }
-    const sigCheck = await signer.verify(TEXT_ENCODER.encode(canonical), hexToBytes(t.signatureHex));
+    if (t.signerKeyId !== signer.keyId) {
+      return err(new SecurityError("SIGNATURE_INVALID", `signerKeyId no coincide en secuencia ${t.sequence}.`, 403));
+    }
+    const sigBytes = hexToBytes(t.signatureHex);
+    if (!sigBytes) {
+      return err(new SecurityError("SIGNATURE_INVALID", `Firma hexadecimal malformada en secuencia ${t.sequence}.`, 403));
+    }
+    const sigCheck = await signer.verify(TEXT_ENCODER.encode(canonical), sigBytes);
     if (!sigCheck.ok || !sigCheck.value) {
       return err(new SecurityError("SIGNATURE_INVALID", `Firma Ed25519 invalida en secuencia ${t.sequence}.`, 403));
     }

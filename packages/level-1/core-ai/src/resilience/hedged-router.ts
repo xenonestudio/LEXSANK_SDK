@@ -45,44 +45,84 @@ export class HedgedInferenceCoordinator {
   public async executeHedged<T>(
     primary: (signal: AbortSignal) => Promise<T>,
     backup: (signal: AbortSignal) => Promise<T>,
-    hedgeDelayMs: number
+    hedgeDelayMs: number,
+    parentSignal?: AbortSignal
   ): Promise<{ value: T; winner: "primary" | "backup" }> {
     const primaryCtrl = new AbortController();
     const backupCtrl = new AbortController();
+    const delayMs = Number.isFinite(hedgeDelayMs) && hedgeDelayMs >= 1 ? hedgeDelayMs : 50;
 
     return new Promise((resolve, reject) => {
       let settled = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let failures = 0;
+      let backupStarted = false;
+
+      const cleanup = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = undefined;
+        }
+        if (parentSignal) {
+          parentSignal.removeEventListener("abort", onParentAbort);
+        }
+      };
+
+      const onParentAbort = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        primaryCtrl.abort();
+        backupCtrl.abort();
+        reject(new Error("HEDGED_INFERENCE_ABORTED"));
+      };
+
+      if (parentSignal?.aborted) {
+        onParentAbort();
+        return;
+      }
+      parentSignal?.addEventListener("abort", onParentAbort, { once: true });
 
       const finish = (winner: "primary" | "backup", value: T) => {
         if (settled) return;
         settled = true;
-        if (timer) clearTimeout(timer);
+        cleanup();
         if (winner === "primary") backupCtrl.abort();
         else primaryCtrl.abort();
         resolve({ value, winner });
       };
 
-      let failures = 0;
-      let backupStarted = false;
+      const startBackup = () => {
+        if (settled || backupStarted) return;
+        backupStarted = true;
+        if (timer) {
+          clearTimeout(timer);
+          timer = undefined;
+        }
+        Promise.resolve()
+          .then(() => backup(backupCtrl.signal))
+          .then((v) => finish("backup", v), onError);
+      };
 
       const onError = (err: unknown) => {
         failures++;
         if (settled) return;
-        if (!backupStarted || failures >= 2) {
-          if (timer) clearTimeout(timer);
+        if (!backupStarted) {
+          startBackup();
+          return;
+        }
+        if (failures >= 2) {
           settled = true;
+          cleanup();
           reject(err);
         }
       };
 
-      primary(primaryCtrl.signal).then((v) => finish("primary", v), onError);
+      Promise.resolve()
+        .then(() => primary(primaryCtrl.signal))
+        .then((v) => finish("primary", v), onError);
 
-      timer = setTimeout(() => {
-        if (settled) return;
-        backupStarted = true;
-        backup(backupCtrl.signal).then((v) => finish("backup", v), onError);
-      }, Math.max(1, hedgeDelayMs));
+      timer = setTimeout(startBackup, delayMs);
     });
   }
 }

@@ -3,8 +3,10 @@
 
 import { canonicalJson } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
+import { err, ok, type Result } from "@lexsank/core-kernel";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { SignedSecurityAuditTrace } from "../audit/audit-trace-types.js";
+import { SecurityError } from "../policy-types.js";
 import type { TenantId } from "../tenant-partition.js";
 
 export interface OcsfSecurityEvent {
@@ -49,7 +51,19 @@ export class CoffSecurityEnvelopePackager {
     tenantId: TenantId,
     traces: readonly SignedSecurityAuditTrace[],
     nowMs = this.#clock.nowMs()
-  ): Promise<CoffSecurityEnvelope> {
+  ): Promise<Result<CoffSecurityEnvelope, SecurityError>> {
+    for (const t of traces) {
+      if (t.tenantId !== tenantId) {
+        return err(
+          new SecurityError(
+            "TENANT_MISMATCH",
+            `Traza ${t.traceEventId} pertenece a otro tenant y no puede empaquetarse para ${tenantId}.`,
+            403
+          )
+        );
+      }
+    }
+
     const events: OcsfSecurityEvent[] = traces.map((t) => ({
       class_uid: 3001,
       category_uid: 3,
@@ -63,15 +77,21 @@ export class CoffSecurityEnvelopePackager {
       details: t.payload,
     }));
 
-    const digestSha256Hex = await digestHex("SHA-256", canonicalJson(events));
-    return {
-      format: "LEXSANK-COFF-v0.2.0",
-      tenantId,
-      batchId,
-      count: events.length,
-      events,
-      digestSha256Hex,
-      createdAtMs: nowMs,
-    };
+    try {
+      const digestSha256Hex = await digestHex("SHA-256", canonicalJson(events));
+      return ok({
+        format: "LEXSANK-COFF-v0.2.0",
+        tenantId,
+        batchId,
+        count: events.length,
+        events,
+        digestSha256Hex,
+        createdAtMs: nowMs,
+      });
+    } catch (e) {
+      return err(
+        new SecurityError("CRYPTO_UNAVAILABLE", `Error empaquetando lote COFF: ${String(e)}`, 500)
+      );
+    }
   }
 }

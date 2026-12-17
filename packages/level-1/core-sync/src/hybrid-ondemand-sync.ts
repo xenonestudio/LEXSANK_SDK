@@ -46,7 +46,7 @@ export class OnDemandHybridSyncEngine {
   ) {}
 
   private static scopeKey(tenantId: string, namespace: string): string {
-    return `${tenantId}::${namespace}`;
+    return `t${tenantId.length}:${tenantId}|n${namespace.length}:${namespace}`;
   }
 
   public setNamespaceMode(
@@ -107,6 +107,22 @@ export class OnDemandHybridSyncEngine {
     context: ExecutionContext,
     w3cBinaryTrace?: Uint8Array
   ): Promise<Result<{ readonly frameId: string; readonly lane: QoSLane }, SyncConvergenceError>> {
+    if (context.tenantId !== req.tenantId) {
+      return err(
+        new SyncConvergenceError("SYNC_TENANT_MISMATCH", "ExecutionContext tenantId does not match OnDemandPullRequest tenantId.")
+      );
+    }
+
+    const currentPolicy = this.policies.get(OnDemandHybridSyncEngine.scopeKey(req.tenantId, req.namespace));
+    if (currentPolicy?.mode === "SUSPENDED") {
+      return err(
+        new SyncConvergenceError("ONDEMAND_SYNC_ADMISSION_DENIED", "Namespace is in SUSPENDED mode.", {
+          tenantId: req.tenantId,
+          namespace: req.namespace
+        })
+      );
+    }
+
     this.setNamespaceMode(req.tenantId, req.namespace, "ON_DEMAND_HYDRATION", emittedHlc.physicalMs);
 
     const admission = this.evaluateAdmission(req.tenantId, req.namespace, 4096, budget);

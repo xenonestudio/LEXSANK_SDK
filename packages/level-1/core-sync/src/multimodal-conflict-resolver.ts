@@ -57,14 +57,15 @@ export class MultimodalConflictResolver {
       );
     }
 
-    const mergedFields: Record<string, MultimodalFieldEntry> = {};
+    const mergedFields: Record<string, MultimodalFieldEntry> = Object.create(null) as Record<string, MultimodalFieldEntry>;
     const allFieldKeys = new Set<string>([...Object.keys(local.fields), ...Object.keys(remote.fields)]);
     let localWins = 0;
     let remoteWins = 0;
 
-    for (const key of [...allFieldKeys].sort((a, b) => a.localeCompare(b))) {
-      const localEntry = local.fields[key];
-      const remoteEntry = remote.fields[key];
+    for (const key of [...allFieldKeys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+      const localEntry = Object.hasOwn(local.fields, key) ? local.fields[key] : undefined;
+      const remoteEntry = Object.hasOwn(remote.fields, key) ? remote.fields[key] : undefined;
 
       if (localEntry && !remoteEntry) {
         mergedFields[key] = localEntry;
@@ -74,7 +75,7 @@ export class MultimodalConflictResolver {
         remoteWins += 1;
       } else if (localEntry && remoteEntry) {
         const cmp = compareHlcStamps(remoteEntry.hlc, localEntry.hlc);
-        if (cmp > 0 || (cmp === 0 && remoteEntry.opId.localeCompare(localEntry.opId) > 0)) {
+        if (cmp > 0 || (cmp === 0 && remoteEntry.opId > localEntry.opId)) {
           mergedFields[key] = remoteEntry;
           remoteWins += 1;
         } else {
@@ -87,7 +88,7 @@ export class MultimodalConflictResolver {
     let mergedBlobs: readonly string[] | undefined;
     if (local.modality === "IMMUTABLE_BLOB_REF" || local.blobDigests || remote.blobDigests) {
       const blobSet = new Set<string>([...(local.blobDigests ?? []), ...(remote.blobDigests ?? [])]);
-      mergedBlobs = [...blobSet].sort((a, b) => a.localeCompare(b));
+      mergedBlobs = [...blobSet].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     }
 
     const merged: MultimodalArtifactState = {

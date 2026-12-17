@@ -58,7 +58,14 @@ export class WebhookPayloadSigner {
     if (!ctx.ok) return err(ctx.error);
 
     const canonicalBody = canonicalJson(payload);
-    const sigRes = await this.hmac.signHex(key, canonicalBody, context);
+    const issuedAtIso = this.clock.nowIso();
+    const signingInput = canonicalJson({
+      issuedAtIso,
+      keyId: key.keyId,
+      keyVersion: key.version,
+      canonicalBody
+    });
+    const sigRes = await this.hmac.signHex(key, signingInput, context);
     if (!sigRes.ok) return sigRes;
 
     return ok({
@@ -66,7 +73,7 @@ export class WebhookPayloadSigner {
       signatureHex: sigRes.value,
       keyId: key.keyId,
       keyVersion: key.version,
-      issuedAtIso: this.clock.nowIso()
+      issuedAtIso
     });
   }
 }
@@ -79,6 +86,7 @@ export type DeliveryFn = (
 
 export class NotificationDispatcher {
   private readonly idempotency: InMemoryIdempotencyStore<boolean>;
+  private readonly inFlight = new Set<string>();
   private readonly outbox = new OutboxRelay<unknown>();
   private readonly deliver: DeliveryFn;
   private readonly maxRetries: number;
@@ -104,31 +112,36 @@ export class NotificationDispatcher {
     const ctx = assertActiveContext(context);
     if (!ctx.ok) return err(ctx.error);
 
-    if (this.idempotency.get(idempotencyKey)) {
+    if (this.idempotency.get(idempotencyKey) || this.inFlight.has(idempotencyKey)) {
       return ok({ deduplicated: true });
     }
 
-    const sanitizedAudit = redactObject(payload);
-    this.outbox.enqueue(idempotencyKey, sanitizedAudit);
+    this.inFlight.add(idempotencyKey);
+    try {
+      const sanitizedAudit = redactObject(payload);
+      this.outbox.enqueue(idempotencyKey, sanitizedAudit);
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
-      this.outbox.markStatus(idempotencyKey, attempt === 0 ? "processing" : "retrying", attempt + 1);
-      const res = await this.deliver(idempotencyKey, payload, context);
-      if (res.ok) {
-        this.idempotency.set(idempotencyKey, true);
-        this.outbox.markStatus(idempotencyKey, "delivered", attempt + 1);
-        return ok({ deduplicated: false });
+      for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+        this.outbox.markStatus(idempotencyKey, attempt === 0 ? "processing" : "retrying", attempt + 1);
+        const res = await this.deliver(idempotencyKey, payload, context);
+        if (res.ok) {
+          this.idempotency.set(idempotencyKey, true);
+          this.outbox.markStatus(idempotencyKey, "delivered", attempt + 1);
+          return ok({ deduplicated: false });
+        }
+        if (attempt < this.maxRetries) {
+          const delay = computeBackoffMs(attempt, { baseMs: 50, maxMs: 500, jitterFactor: 0.2 });
+          const slept = await abortableSleep(delay, context.signal);
+          if (!slept.ok) return err(slept.error);
+        } else {
+          this.outbox.markStatus(idempotencyKey, "dead_letter", attempt + 1);
+          return res;
+        }
       }
-      if (attempt < this.maxRetries) {
-        const delay = computeBackoffMs(attempt, { baseMs: 50, maxMs: 500, jitterFactor: 0.2 });
-        const slept = await abortableSleep(delay, context.signal);
-        if (!slept.ok) return err(slept.error);
-      } else {
-        this.outbox.markStatus(idempotencyKey, "dead_letter", attempt + 1);
-        return res;
-      }
+
+      return err(new KernelError({ code: "DISPATCH_FAILED", message: "Notification dispatch failed", statusCode: 502 }));
+    } finally {
+      this.inFlight.delete(idempotencyKey);
     }
-
-    return err(new KernelError({ code: "DISPATCH_FAILED", message: "Notification dispatch failed", statusCode: 502 }));
   }
 }

@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { canonicalJson } from "@lexsank/core-canonical";
-import { timingSafeEqualBytes } from "@lexsank/core-crypto";
+import { timingSafeEqualBytes, zeroize } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { BoundedHlcClock, SystemClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
 import {
@@ -45,7 +45,12 @@ export function constantTimeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
   return timingSafeEqualBytes(a, b);
 }
 
+function hasTraversalSegment(resource: string): boolean {
+  return resource.split("/").some((seg) => seg === ".." || seg === ".");
+}
+
 function matchResourcePattern(pattern: string, resource: string): boolean {
+  if (hasTraversalSegment(resource)) return false;
   if (pattern === "*" || pattern === resource) return true;
   if (pattern.endsWith("/*")) {
     const prefix = pattern.slice(0, -1);
@@ -77,6 +82,10 @@ export class SecurityContextEngine {
     this.#defaultTtlMs = options.defaultTtlMs ?? 5 * 60_000;
   }
 
+  public dispose(): void {
+    zeroize(this.#masterKey);
+  }
+
   public async issueContext(params: {
     contextId: string;
     tenantId: TenantId;
@@ -86,18 +95,32 @@ export class SecurityContextEngine {
     ttlMs?: number;
     attestation?: EnclaveAttestationClaim;
   }): Promise<Result<SealedSecurityContext, SecurityError>> {
-    if (params.isolationTier === "ENCLAVE_HARDWARE" && !params.attestation) {
-      return err(
-        new SecurityError(
-          "ATTESTATION_REQUIRED",
-          "ENCLAVE_HARDWARE exige EnclaveAttestationClaim valido.",
-          403
-        )
-      );
+    if (params.isolationTier === "ENCLAVE_HARDWARE") {
+      const att = params.attestation;
+      if (
+        !att ||
+        !att.quoteHashHex ||
+        !att.measurementHex ||
+        !att.verifierId ||
+        !Number.isFinite(att.issuedAtMs)
+      ) {
+        return err(
+          new SecurityError(
+            "ATTESTATION_REQUIRED",
+            "ENCLAVE_HARDWARE exige EnclaveAttestationClaim valido.",
+            403
+          )
+        );
+      }
     }
 
     const nowMs = this.#clock.nowMs();
     const ttlMs = params.ttlMs ?? this.#defaultTtlMs;
+    if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
+      return err(
+        new SecurityError("INVALID_INPUT", "ttlMs debe ser un numero finito positivo.", 400)
+      );
+    }
     const claims: SecurityContextClaims = Object.freeze({
       contextId: params.contextId,
       tenantId: params.tenantId,
@@ -126,8 +149,16 @@ export class SecurityContextEngine {
       );
     }
 
+    const expectedMacRes = await this.#signClaims(claims);
+    if (!expectedMacRes.ok) return expectedMacRes;
+    if (!constantTimeEqualBytes(expectedMacRes.value, mac)) {
+      return err(
+        new SecurityError("SIGNATURE_INVALID", "Firma HMAC del SecurityContext invalida.", 403)
+      );
+    }
+
     const nowMs = this.#clock.nowMs();
-    if (nowMs >= claims.expiresAtMs) {
+    if (!Number.isFinite(claims.expiresAtMs) || nowMs >= claims.expiresAtMs) {
       return err(
         new SecurityError("CONTEXT_EXPIRED", "El SecurityContext ha expirado.", 401)
       );
@@ -142,20 +173,14 @@ export class SecurityContextEngine {
       }
     }
 
-    const expectedMacRes = await this.#signClaims(claims);
-    if (!expectedMacRes.ok) return expectedMacRes;
-    if (!constantTimeEqualBytes(expectedMacRes.value, mac)) {
-      return err(
-        new SecurityError("SIGNATURE_INVALID", "Firma HMAC del SecurityContext invalida.", 403)
-      );
-    }
-
     const matched = claims.grants.find(
       (grant) =>
         grant.tenantId === request.tenantId &&
+        Number.isFinite(grant.expiresAtMs) &&
         grant.expiresAtMs > nowMs &&
         grant.actions.includes(request.action) &&
-        matchResourcePattern(grant.resourcePattern, request.resource)
+        matchResourcePattern(grant.resourcePattern, request.resource) &&
+        (!grant.conditions || Object.keys(grant.conditions).length === 0)
     );
 
     if (!matched) {

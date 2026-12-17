@@ -1,6 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
+import { zeroize } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { SecurityError } from "./policy-types.js";
 
@@ -56,16 +57,22 @@ export async function deriveTenantSubkey(
   tenantId: TenantId,
   purpose: string
 ): Promise<Result<DerivedWebCryptoKey, SecurityError>> {
+  if (masterKeyBytes.byteLength < 32) {
+    return err(
+      new SecurityError("INVALID_INPUT", "masterKeyBytes debe tener al menos 32 bytes de entropia.", 400)
+    );
+  }
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
     return err(
       new SecurityError("CRYPTO_UNAVAILABLE", "WebCrypto SubtleCrypto no disponible.", 500)
     );
   }
+  const ikmCopy = Uint8Array.from(masterKeyBytes);
   try {
     const ikm = await subtle.importKey(
       "raw",
-      Uint8Array.from(masterKeyBytes),
+      ikmCopy,
       "HKDF",
       false,
       ["deriveKey"]
@@ -89,5 +96,7 @@ export async function deriveTenantSubkey(
     return err(
       new SecurityError("CRYPTO_UNAVAILABLE", `Error derivando subclave HKDF: ${String(e)}`, 500)
     );
+  } finally {
+    zeroize(ikmCopy);
   }
 }

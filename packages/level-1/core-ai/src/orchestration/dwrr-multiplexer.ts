@@ -113,24 +113,29 @@ export class DWRRMultiplexer<T = unknown> {
   readonly #quantum: number;
 
   constructor(quantum = 10) {
-    this.#quantum = Math.max(1, quantum);
+    this.#quantum = Number.isFinite(quantum) && quantum >= 1 ? quantum : 10;
   }
 
   public registerChannel(channel: LogicalChannel<T>): void {
+    if (!Number.isFinite(channel.weight) || channel.weight <= 0) return;
+    if (this.#deficits.has(channel.id)) return;
     this.#channels.push(channel);
     this.#deficits.set(channel.id, 0);
   }
 
-  public *multiplex(): IterableIterator<TokenFrame<T>> {
-    while (this.#channels.length > 0) {
+  public *multiplex(signal?: AbortSignal): IterableIterator<TokenFrame<T>> {
+    while (this.#channels.length > 0 && !signal?.aborted) {
       let activeCount = 0;
       for (const channel of this.#channels) {
+        if (signal?.aborted) return;
         if (channel.isEmpty()) continue;
+        if (!Number.isFinite(channel.weight) || channel.weight <= 0) continue;
         activeCount++;
         let deficit = (this.#deficits.get(channel.id) ?? 0) + channel.weight * this.#quantum;
         this.#deficits.set(channel.id, deficit);
 
         while (deficit >= this.#quantum && !channel.isEmpty()) {
+          if (signal?.aborted) return;
           const frame = channel.poll();
           if (!frame) break;
           yield frame;

@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, redactObject } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { BoundedHlcClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
@@ -121,9 +121,22 @@ export class TenantHnswIndex {
     }
 
     const hlc = this.#hlc.now();
-    const metadata = record.metadata
-      ? deepFreeze(JSON.parse(canonicalJson(record.metadata)) as Record<string, unknown>)
-      : undefined;
+    let metadata: Readonly<Record<string, unknown>> | undefined;
+    if (record.metadata) {
+      try {
+        const sanitized = redactObject(record.metadata);
+        metadata = deepFreeze(JSON.parse(canonicalJson(sanitized)) as Record<string, unknown>);
+      } catch (cause) {
+        return err(
+          new MemoryError(
+            "ERR_VECTOR_POISONING",
+            `Metadata no canonizable: ${cause instanceof Error ? cause.message : String(cause)}`,
+            400,
+            this.tenantId
+          )
+        );
+      }
+    }
 
     const newNode: HnswNode = {
       internalId,
@@ -220,17 +233,18 @@ export class TenantHnswIndex {
     const valid = validateVectorValues(queryVector, this.config.dimensions, this.tenantId);
     if (!valid.ok) return valid;
 
-    if (k <= 0 || this.#nodes.size === 0 || this.#enterNodeId === null) {
+    if (!Number.isInteger(k) || k <= 0 || this.#nodes.size === 0 || this.#enterNodeId === null) {
       return ok([]);
     }
+    const boundedK = Math.min(k, this.#nodes.size);
 
     let currentId = this.#enterNodeId;
     for (let l = this.#maxLevel; l > 0; l--) {
       currentId = this.#greedySearchLayer(queryVector, currentId, l);
     }
 
-    const ef = Math.max(this.config.efSearch, k);
-    const candidates = this.#searchLayer(queryVector, currentId, ef, 0).slice(0, k);
+    const ef = Math.max(this.config.efSearch, boundedK);
+    const candidates = this.#searchLayer(queryVector, currentId, ef, 0).slice(0, boundedK);
 
     const mapped: VectorSearchResult[] = [];
     for (const c of candidates) {
@@ -334,15 +348,86 @@ export class TenantHnswIndex {
 
     const visited = new Set<number>([entryId]);
     const entryDist = this.#computeDistance(query, entryNode.vector);
-    const candidates: Array<{ id: number; dist: number }> = [{ id: entryId, dist: entryDist }];
-    const results: Array<{ id: number; dist: number }> = [{ id: entryId, dist: entryDist }];
 
-    while (candidates.length > 0) {
-      candidates.sort((a, b) => a.dist - b.dist);
-      const current = candidates.shift()!;
-      results.sort((a, b) => a.dist - b.dist);
-      const furthest = results[results.length - 1]!;
-      if (results.length >= ef && current.dist > furthest.dist) break;
+    // Min-heap for closest candidates to explore
+    const candIds: number[] = [entryId];
+    const candDists: number[] = [entryDist];
+    // Max-heap for top-ef closest results (root = furthest kept result)
+    const resIds: number[] = [entryId];
+    const resDists: number[] = [entryDist];
+
+    const pushMin = (id: number, dist: number): void => {
+      candIds.push(id);
+      candDists.push(dist);
+      let i = candIds.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (candDists[p]! <= candDists[i]!) break;
+        [candIds[p], candIds[i]] = [candIds[i]!, candIds[p]!];
+        [candDists[p], candDists[i]] = [candDists[i]!, candDists[p]!];
+        i = p;
+      }
+    };
+
+    const popMin = (): { id: number; dist: number } => {
+      const id = candIds[0]!;
+      const dist = candDists[0]!;
+      const lastId = candIds.pop()!;
+      const lastDist = candDists.pop()!;
+      if (candIds.length > 0) {
+        candIds[0] = lastId;
+        candDists[0] = lastDist;
+        let i = 0;
+        const n = candIds.length;
+        while (true) {
+          const l = (i << 1) + 1;
+          const r = l + 1;
+          let smallest = i;
+          if (l < n && candDists[l]! < candDists[smallest]!) smallest = l;
+          if (r < n && candDists[r]! < candDists[smallest]!) smallest = r;
+          if (smallest === i) break;
+          [candIds[i], candIds[smallest]] = [candIds[smallest]!, candIds[i]!];
+          [candDists[i], candDists[smallest]] = [candDists[smallest]!, candDists[i]!];
+          i = smallest;
+        }
+      }
+      return { id, dist };
+    };
+
+    const pushMax = (id: number, dist: number): void => {
+      resIds.push(id);
+      resDists.push(dist);
+      let i = resIds.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (resDists[p]! >= resDists[i]!) break;
+        [resIds[p], resIds[i]] = [resIds[i]!, resIds[p]!];
+        [resDists[p], resDists[i]] = [resDists[i]!, resDists[p]!];
+        i = p;
+      }
+    };
+
+    const replaceMaxRoot = (id: number, dist: number): void => {
+      resIds[0] = id;
+      resDists[0] = dist;
+      let i = 0;
+      const n = resIds.length;
+      while (true) {
+        const l = (i << 1) + 1;
+        const r = l + 1;
+        let largest = i;
+        if (l < n && resDists[l]! > resDists[largest]!) largest = l;
+        if (r < n && resDists[r]! > resDists[largest]!) largest = r;
+        if (largest === i) break;
+        [resIds[i], resIds[largest]] = [resIds[largest]!, resIds[i]!];
+        [resDists[i], resDists[largest]] = [resDists[largest]!, resDists[i]!];
+        i = largest;
+      }
+    };
+
+    while (candIds.length > 0) {
+      const current = popMin();
+      if (resIds.length >= ef && current.dist > resDists[0]!) break;
 
       const node = this.#nodes.get(current.id);
       const adj = node?.neighbors.get(layer);
@@ -353,18 +438,20 @@ export class TenantHnswIndex {
         const peer = this.#nodes.get(peerId);
         if (!peer) continue;
         const dist = this.#computeDistance(query, peer.vector);
-        const currentFurthest = results[results.length - 1]!;
-        if (results.length < ef || dist < currentFurthest.dist) {
-          candidates.push({ id: peerId, dist });
-          results.push({ id: peerId, dist });
-          if (results.length > ef) {
-            results.sort((a, b) => a.dist - b.dist);
-            results.pop();
-          }
+        if (resIds.length < ef) {
+          pushMin(peerId, dist);
+          pushMax(peerId, dist);
+        } else if (dist < resDists[0]!) {
+          pushMin(peerId, dist);
+          replaceMaxRoot(peerId, dist);
         }
       }
     }
 
+    const results: Array<{ id: number; dist: number }> = new Array(resIds.length);
+    for (let i = 0; i < resIds.length; i++) {
+      results[i] = { id: resIds[i]!, dist: resDists[i]! };
+    }
     results.sort((a, b) => a.dist - b.dist);
     return results;
   }

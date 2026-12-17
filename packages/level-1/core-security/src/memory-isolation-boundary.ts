@@ -26,11 +26,15 @@ interface TenantCompartment {
   readonly quota: CompartmentQuota;
 }
 
-function deepFreeze<T>(value: T): T {
-  if (value && typeof value === "object" && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const key of Object.keys(value as Record<string, unknown>)) {
-      deepFreeze((value as Record<string, unknown>)[key]);
+function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
+  if (value && typeof value === "object") {
+    if (seen.has(value as object)) return value;
+    seen.add(value as object);
+    if (!Object.isFrozen(value)) {
+      Object.freeze(value);
+      for (const key of Object.keys(value as Record<string, unknown>)) {
+        deepFreeze((value as Record<string, unknown>)[key], seen);
+      }
     }
   }
   return value;
@@ -89,7 +93,8 @@ export class MemoryIsolationBoundary {
     }
 
     const isolatedCopy = Uint8Array.from(source);
-    const ttlMs = options?.ttlMs ?? comp.quota.defaultTtlMs;
+    const rawTtl = options?.ttlMs ?? comp.quota.defaultTtlMs;
+    const ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : comp.quota.defaultTtlMs;
     comp.entries.set(key, {
       key,
       bytes: isolatedCopy,

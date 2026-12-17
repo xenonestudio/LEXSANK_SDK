@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { canonicalJson } from "@lexsank/core-canonical";
-import { digestHex, safeRandomBytes, zeroize } from "@lexsank/core-crypto";
+import { digestHex, safeRandomBytes, timingSafeEqualHex, zeroize } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { DataEncryptionAlgorithm, KmsProviderPort, WrappedDekPayload } from "./kms-port.js";
@@ -63,6 +63,7 @@ export class EnvelopeEncryptionEngine {
     const dekRes = safeRandomBytes(32);
     const ivRes = safeRandomBytes(12);
     if (!dekRes.ok || !ivRes.ok) {
+      if (dekRes.ok) zeroize(dekRes.value);
       return err(
         new SecurityError("CRYPTO_UNAVAILABLE", "No se pudo generar entropia CSPRNG.", 500)
       );
@@ -70,11 +71,13 @@ export class EnvelopeEncryptionEngine {
 
     const dekBytes = dekRes.value;
     const ivBytes = ivRes.value;
+    const dekCopy = Uint8Array.from(dekBytes);
+    const plaintextCopy = Uint8Array.from(plaintext);
     try {
       const aadBytes = TEXT_ENCODER.encode(canonicalJson(aad));
       const dekKey = await subtle.importKey(
         "raw",
-        Uint8Array.from(dekBytes),
+        dekCopy,
         { name: "AES-GCM" },
         false,
         ["encrypt"]
@@ -82,7 +85,7 @@ export class EnvelopeEncryptionEngine {
       const ciphertext = await subtle.encrypt(
         { name: "AES-GCM", iv: Uint8Array.from(ivBytes), additionalData: aadBytes, tagLength: 128 },
         dekKey,
-        Uint8Array.from(plaintext)
+        plaintextCopy
       );
 
       const wrappedRes = await this.#kms.wrapDek(aad.tenantId, kekIdRes.value, dekBytes, aadBytes);
@@ -104,6 +107,8 @@ export class EnvelopeEncryptionEngine {
       );
     } finally {
       zeroize(dekBytes);
+      zeroize(dekCopy);
+      zeroize(plaintextCopy);
     }
   }
 
@@ -111,9 +116,22 @@ export class EnvelopeEncryptionEngine {
     envelope: EncryptedEnvelope,
     expectedTenantId: TenantId
   ): Promise<Result<Uint8Array, SecurityError>> {
-    if (envelope.tenantId !== expectedTenantId || envelope.aad.tenantId !== expectedTenantId) {
+    if (
+      envelope.tenantId !== expectedTenantId ||
+      envelope.aad.tenantId !== expectedTenantId ||
+      envelope.wrappedDek.tenantId !== expectedTenantId
+    ) {
       return err(
         new SecurityError("TENANT_MISMATCH", "Envelope no pertenece al tenant esperado.", 403)
+      );
+    }
+    if (
+      envelope.algorithm !== "AES-256-GCM" ||
+      envelope.ivBytes.byteLength !== 12 ||
+      envelope.ciphertextWithTagBytes.byteLength < 16
+    ) {
+      return err(
+        new SecurityError("ENVELOPE_INTEGRITY_FAILED", "Parametros criptograficos de envelope invalidos.", 400)
       );
     }
     const subtle = globalThis.crypto?.subtle;
@@ -123,9 +141,17 @@ export class EnvelopeEncryptionEngine {
       );
     }
 
-    const aadBytes = TEXT_ENCODER.encode(canonicalJson(envelope.aad));
-    const expectedAadHash = await digestHex("SHA-256", aadBytes);
-    if (expectedAadHash !== envelope.wrappedDek.aadHashHex) {
+    let aadBytes: Uint8Array;
+    let expectedAadHash: string;
+    try {
+      aadBytes = TEXT_ENCODER.encode(canonicalJson(envelope.aad));
+      expectedAadHash = await digestHex("SHA-256", aadBytes);
+    } catch (e) {
+      return err(
+        new SecurityError("ENVELOPE_INTEGRITY_FAILED", `AAD no canonizable: ${String(e)}`, 400)
+      );
+    }
+    if (!timingSafeEqualHex(expectedAadHash, envelope.wrappedDek.aadHashHex)) {
       return err(
         new SecurityError("ENVELOPE_INTEGRITY_FAILED", "Hash de AAD no coincide con WrappedDEK.", 403)
       );
@@ -135,10 +161,11 @@ export class EnvelopeEncryptionEngine {
     if (!dekRes.ok) return dekRes;
 
     const dekBytes = dekRes.value;
+    const dekCopy = Uint8Array.from(dekBytes);
     try {
       const dekKey = await subtle.importKey(
         "raw",
-        Uint8Array.from(dekBytes),
+        dekCopy,
         { name: "AES-GCM" },
         false,
         ["decrypt"]
@@ -164,6 +191,7 @@ export class EnvelopeEncryptionEngine {
       );
     } finally {
       zeroize(dekBytes);
+      zeroize(dekCopy);
     }
   }
 }

@@ -66,8 +66,9 @@ export class CausalVectorClock {
     let localGreaterThanRemote = false;
 
     for (const replicaId of allReplicas) {
+      if (replicaId === "__proto__" || replicaId === "constructor" || replicaId === "prototype") continue;
       const localSeq = this.entries.get(replicaId)?.seq ?? 0;
-      const remoteSeq = remote[replicaId]?.seq ?? 0;
+      const remoteSeq = Object.hasOwn(remote, replicaId) ? (remote[replicaId]?.seq ?? 0) : 0;
       if (localSeq < remoteSeq) localLessThanRemote = true;
       else if (localSeq > remoteSeq) localGreaterThanRemote = true;
       if (localLessThanRemote && localGreaterThanRemote) return "CONCURRENT";
@@ -80,17 +81,19 @@ export class CausalVectorClock {
   public computeMissingRanges(remote: VectorClockState): readonly DivergenceDeltaRange[] {
     const missing: DivergenceDeltaRange[] = [];
     for (const [replicaId, remoteEntry] of Object.entries(remote)) {
+      if (replicaId === "__proto__" || replicaId === "constructor" || replicaId === "prototype") continue;
       const localSeq = this.entries.get(replicaId)?.seq ?? 0;
       if (remoteEntry.seq > localSeq) {
         missing.push({ replicaId, remoteSeq: remoteEntry.seq, localSeq, missingFromSeq: localSeq + 1 });
       }
     }
-    return missing.sort((a, b) => a.replicaId.localeCompare(b.replicaId));
+    return missing.sort((a, b) => (a.replicaId < b.replicaId ? -1 : a.replicaId > b.replicaId ? 1 : 0));
   }
 
   public snapshot(): VectorClockState {
-    const out: Record<string, VectorClockEntry> = {};
-    for (const key of [...this.entries.keys()].sort((a, b) => a.localeCompare(b))) {
+    const out: Record<string, VectorClockEntry> = Object.create(null) as Record<string, VectorClockEntry>;
+    for (const key of [...this.entries.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
       const entry = this.entries.get(key);
       if (entry) out[key] = entry;
     }
