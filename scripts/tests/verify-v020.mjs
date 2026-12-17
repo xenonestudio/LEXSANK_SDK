@@ -162,6 +162,12 @@ await test("core-profile: no-op patch detection via canonicalEquals", () => {
   const p = { id: "u1", tenantId: "t1", version: 1, displayName: "Lex", preferences: { a: 1, b: 2 } };
   const noop = applyProfilePatch(p, { preferences: { b: 2, a: 1 } }, baseCtx);
   assert.equal(noop.ok && noop.value.changed === false, true);
+  const crossTenant = applyProfilePatch({ ...p, tenantId: "t-other" }, { displayName: "Blocked" }, baseCtx);
+  assert.equal(crossTenant.ok, false);
+  if (!crossTenant.ok) {
+    assert.equal(crossTenant.error.code, "TENANT_MISMATCH");
+    assert.equal(crossTenant.error.statusCode, 403);
+  }
 });
 
 await test("core-currency: Largest Remainder Method & BigInt convertMoney", () => {

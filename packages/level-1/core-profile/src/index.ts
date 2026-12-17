@@ -41,6 +41,16 @@ export function applyProfilePatch(
   const ctx = assertActiveContext(context);
   if (!ctx.ok) return err(ctx.error);
 
+  if (context.tenantId !== current.tenantId) {
+    return err(
+      new KernelError({
+        code: "TENANT_MISMATCH",
+        message: "Execution context tenantId does not match profile tenantId",
+        statusCode: 403
+      })
+    );
+  }
+
   const next: ProfileAggregate = {
     ...current,
     displayName: patch.displayName !== undefined ? patch.displayName.trim() : current.displayName,
