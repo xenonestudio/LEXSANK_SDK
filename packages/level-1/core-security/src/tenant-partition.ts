@@ -46,6 +46,8 @@ export function buildPartitionedStorageKey(
   );
 }
 
+export type DerivedWebCryptoKey = Awaited<ReturnType<typeof globalThis.crypto.subtle.deriveKey>>;
+
 /**
  * Deriva una subclave HMAC-SHA256 no extraible aislada por tenant mediante HKDF-SHA256.
  */
@@ -53,7 +55,7 @@ export async function deriveTenantSubkey(
   masterKeyBytes: Uint8Array,
   tenantId: TenantId,
   purpose: string
-): Promise<Result<CryptoKey, SecurityError>> {
+): Promise<Result<DerivedWebCryptoKey, SecurityError>> {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
     return err(

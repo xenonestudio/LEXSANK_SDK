@@ -4,6 +4,7 @@
 import { canonicalJson } from "@lexsank/core-canonical";
 import { zeroize } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { EncryptedEnvelope } from "./envelope-engine.js";
 import type { KmsProviderPort } from "./kms-port.js";
 import { SecurityError } from "./policy-types.js";
@@ -37,10 +38,12 @@ const TEXT_ENCODER = new TextEncoder();
 export class ZeroDowntimeReencryptor {
   readonly #kms: KmsProviderPort;
   readonly #repo: EnvelopeBatchRepositoryPort;
+  readonly #clock: ClockProvider;
 
-  constructor(kms: KmsProviderPort, repo: EnvelopeBatchRepositoryPort) {
+  constructor(kms: KmsProviderPort, repo: EnvelopeBatchRepositoryPort, clock?: ClockProvider) {
     this.#kms = kms;
     this.#repo = repo;
+    this.#clock = clock ?? new SystemClock();
   }
 
   public async rewrapBatch(
@@ -95,9 +98,9 @@ export class ZeroDowntimeReencryptor {
       tenantId: checkpoint.tenantId,
       sourceKekId: checkpoint.sourceKekId,
       targetKekId: checkpoint.targetKekId,
-      cursor: page.value.nextCursor,
+      ...(page.value.nextCursor !== undefined ? { cursor: page.value.nextCursor } : {}),
       processedCount: processed,
-      updatedAtMs: Date.now(),
+      updatedAtMs: this.#clock.nowMs(),
     });
   }
 }

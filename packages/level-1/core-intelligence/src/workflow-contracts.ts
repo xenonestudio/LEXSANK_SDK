@@ -133,7 +133,7 @@ export class IntelligenceWorkflowError extends KernelError {
     statusCode = 422,
     details?: Record<string, unknown>
   ) {
-    super({ code, message, statusCode, details });
+    super({ code, message, statusCode, ...(details !== undefined ? { details } : {}) });
     this.name = "IntelligenceWorkflowError";
   }
 }

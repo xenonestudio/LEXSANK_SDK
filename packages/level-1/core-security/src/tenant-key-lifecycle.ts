@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import type { ClockProvider } from "@lexsank/core-time";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { KekWrappingAlgorithm, KmsProviderPort, TenantKekDescriptor } from "./kms-port.js";
 import { SecurityError } from "./policy-types.js";
 import type { TenantId } from "./tenant-partition.js";
@@ -33,10 +33,7 @@ export class TenantKeyLifecycleManager {
     policy: RotationPolicy = DEFAULT_ROTATION_POLICY
   ) {
     this.#kms = kms;
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
     this.#policy = policy;
   }
 

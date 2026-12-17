@@ -1,6 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { CoffSecurityEnvelope } from "./coff-packager.js";
 
 export interface SiemSinkPort {
@@ -37,27 +38,30 @@ export class SiemCoffForwarderEngine {
   readonly #sink: SiemSinkPort;
   readonly #dlq: DeadLetterSinkPort;
   readonly #policy: ForwarderPolicyConfig;
+  readonly #clock: ClockProvider;
   readonly #circuit: CircuitState = { failures: 0 };
   #lcgState = 0x13579bdf;
 
   constructor(
     sink: SiemSinkPort,
     dlq: DeadLetterSinkPort,
-    policy: ForwarderPolicyConfig = DEFAULT_FORWARDER_POLICY
+    policy: ForwarderPolicyConfig = DEFAULT_FORWARDER_POLICY,
+    clock?: ClockProvider
   ) {
     this.#sink = sink;
     this.#dlq = dlq;
     this.#policy = policy;
+    this.#clock = clock ?? new SystemClock();
   }
 
   public async forward(envelope: CoffSecurityEnvelope): Promise<{ delivered: boolean; attempts: number }> {
-    const now = Date.now();
+    const now = this.#clock.nowMs();
     if (this.#circuit.openedAtMs !== undefined) {
       if (now - this.#circuit.openedAtMs < this.#policy.circuitResetMs) {
         await this.#dlq.write(envelope, "CIRCUIT_OPEN");
         return { delivered: false, attempts: 0 };
       }
-      this.#circuit.openedAtMs = undefined;
+      delete this.#circuit.openedAtMs;
       this.#circuit.failures = 0;
     }
 
@@ -85,7 +89,7 @@ export class SiemCoffForwarderEngine {
 
     this.#circuit.failures++;
     if (this.#circuit.failures >= this.#policy.circuitFailureThreshold) {
-      this.#circuit.openedAtMs = Date.now();
+      this.#circuit.openedAtMs = this.#clock.nowMs();
     }
     await this.#dlq.write(envelope, "MAX_RETRIES_EXCEEDED");
     return { delivered: false, attempts };

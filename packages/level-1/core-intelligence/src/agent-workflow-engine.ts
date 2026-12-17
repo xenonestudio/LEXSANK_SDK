@@ -10,7 +10,7 @@ import {
   type ExecutionContext,
   type Result,
 } from "@lexsank/core-kernel";
-import { BoundedHlcClock, type ClockProvider } from "@lexsank/core-time";
+import { BoundedHlcClock, SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { MultimodalExecutionController } from "./multimodal-controller.js";
 import { validateWorkflowTopology } from "./topology-validator.js";
 import {
@@ -105,10 +105,7 @@ export class AgentWorkflowEngine {
   readonly #ports: IntelligenceExecutionPorts;
 
   constructor(nodeId: string, ports: IntelligenceExecutionPorts, clock?: ClockProvider) {
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
     this.#hlc = new BoundedHlcClock(nodeId, this.#clock);
     this.#ports = ports;
   }

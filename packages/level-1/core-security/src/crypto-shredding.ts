@@ -4,7 +4,7 @@
 import { canonicalJson } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import type { ClockProvider } from "@lexsank/core-time";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { KmsProviderPort } from "./kms-port.js";
 import { SecurityError } from "./policy-types.js";
 import type { TenantId } from "./tenant-partition.js";
@@ -41,10 +41,7 @@ export class CryptoShreddingService {
   ) {
     this.#kms = kms;
     this.#memoryZeroizer = memoryZeroizer;
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
   }
 
   public async shredTenant(

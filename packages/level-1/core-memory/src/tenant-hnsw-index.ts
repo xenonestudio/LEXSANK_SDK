@@ -132,7 +132,7 @@ export class TenantHnswIndex {
       level,
       hlc,
       neighbors,
-      metadata,
+      ...(metadata !== undefined ? { metadata } : {}),
     };
 
     this.#nodes.set(internalId, newNode);
@@ -242,7 +242,7 @@ export class TenantHnswIndex {
           score: this.config.metric === "inner_product" ? -c.dist : 1.0 / (1.0 + Math.max(0, c.dist)),
           distance: c.dist,
           hlc: node.hlc,
-          metadata: node.metadata,
+          ...(node.metadata !== undefined ? { metadata: node.metadata } : {}),
         })
       );
     }

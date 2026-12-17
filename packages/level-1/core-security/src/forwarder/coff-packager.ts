@@ -3,6 +3,7 @@
 
 import { canonicalJson } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { SignedSecurityAuditTrace } from "../audit/audit-trace-types.js";
 import type { TenantId } from "../tenant-partition.js";
 
@@ -37,11 +38,17 @@ const SEVERITY_TO_OCSF: Record<string, number> = {
 };
 
 export class CoffSecurityEnvelopePackager {
+  readonly #clock: ClockProvider;
+
+  constructor(clock?: ClockProvider) {
+    this.#clock = clock ?? new SystemClock();
+  }
+
   public async packageBatch(
     batchId: string,
     tenantId: TenantId,
     traces: readonly SignedSecurityAuditTrace[],
-    nowMs = Date.now()
+    nowMs = this.#clock.nowMs()
   ): Promise<CoffSecurityEnvelope> {
     const events: OcsfSecurityEvent[] = traces.map((t) => ({
       class_uid: 3001,

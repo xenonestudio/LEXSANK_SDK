@@ -10,15 +10,22 @@ export interface SecurityTraceSignerPort {
   verify(payloadBytes: Uint8Array, signatureBytes: Uint8Array): Promise<Result<boolean, SecurityError>>;
 }
 
+export type WebCryptoKey = Awaited<ReturnType<typeof globalThis.crypto.subtle.importKey>>;
+
+interface WebCryptoKeyPair {
+  readonly privateKey: WebCryptoKey;
+  readonly publicKey: WebCryptoKey;
+}
+
 /**
  * Implementacion Ed25519 usando WebCrypto API nativa (sin dependencias externas).
  */
 export class WebCryptoEd25519TraceSigner implements SecurityTraceSignerPort {
   public readonly keyId: string;
-  readonly #privateKey: CryptoKey;
-  readonly #publicKey: CryptoKey;
+  readonly #privateKey: WebCryptoKey;
+  readonly #publicKey: WebCryptoKey;
 
-  constructor(keyId: string, privateKey: CryptoKey, publicKey: CryptoKey) {
+  constructor(keyId: string, privateKey: WebCryptoKey, publicKey: WebCryptoKey) {
     this.keyId = keyId;
     this.#privateKey = privateKey;
     this.#publicKey = publicKey;
@@ -33,7 +40,7 @@ export class WebCryptoEd25519TraceSigner implements SecurityTraceSignerPort {
       const pair = (await subtle.generateKey({ name: "Ed25519" }, false, [
         "sign",
         "verify",
-      ])) as CryptoKeyPair;
+      ])) as WebCryptoKeyPair;
       return ok(new WebCryptoEd25519TraceSigner(keyId, pair.privateKey, pair.publicKey));
     } catch (e) {
       return err(

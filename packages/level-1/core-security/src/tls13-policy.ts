@@ -28,8 +28,8 @@ export const STRICT_TLS13_POLICY: Tls13PolicyConfig = Object.freeze({
   allowedCipherSuites: Object.freeze([
     "TLS_AES_256_GCM_SHA384",
     "TLS_CHACHA20_POLY1305_SHA256",
-  ]),
-  allowedGroups: Object.freeze(["X25519", "secp384r1"]),
+  ] as const),
+  allowedGroups: Object.freeze(["X25519", "secp384r1"] as const),
   forbidEarlyData: true,
 });
 

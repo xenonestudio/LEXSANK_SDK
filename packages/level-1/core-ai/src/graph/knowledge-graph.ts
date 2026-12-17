@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import { BoundedHlcClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
+import { BoundedHlcClock, SystemClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
 
 export interface KnowledgeNode {
   readonly nodeId: string;
@@ -29,10 +29,12 @@ export class TenantKnowledgeGraph {
   readonly #nodes = new Map<string, KnowledgeNode>();
   readonly #outEdges = new Map<string, KnowledgeEdge[]>();
   readonly #inEdges = new Map<string, KnowledgeEdge[]>();
+  readonly #clock: ClockProvider;
   readonly #hlc: BoundedHlcClock;
 
   constructor(public readonly tenantId: string, nodeId: string, clock?: ClockProvider) {
-    this.#hlc = new BoundedHlcClock(nodeId, clock);
+    this.#clock = clock ?? new SystemClock();
+    this.#hlc = new BoundedHlcClock(nodeId, this.#clock);
   }
 
   public addNode(node: KnowledgeNode): Result<void, { code: string; message: string }> {
@@ -63,7 +65,7 @@ export class TenantKnowledgeGraph {
   public traverseNeighbors(
     startNodeId: string,
     maxHops = 2,
-    atTimeMs = Date.now()
+    atTimeMs = this.#clock.nowMs()
   ): readonly KnowledgeNode[] {
     const visited = new Set<string>([startNodeId]);
     let frontier: string[] = [startNodeId];

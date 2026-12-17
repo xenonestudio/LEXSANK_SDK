@@ -92,11 +92,12 @@ export class CoreAIStateManager {
           [channelType]: this.#state.tokensProcessed[channelType] + 1,
         })
       : this.#state.tokensProcessed;
+    const nextError = error ?? this.#state.error;
     this.#state = Object.freeze({
       ...this.#state,
       status: newStatus,
       tokensProcessed: nextTokens,
-      error: error ?? this.#state.error,
+      ...(nextError !== undefined ? { error: nextError } : {}),
     });
     return this.#state;
   }

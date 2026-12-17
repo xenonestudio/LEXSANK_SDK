@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import type { ClockProvider } from "@lexsank/core-time";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import { SecurityError } from "./policy-types.js";
 import type { TenantId } from "./tenant-partition.js";
 
@@ -35,10 +35,7 @@ export class MutualTlsTenantVerifier {
   readonly #clock: ClockProvider;
 
   constructor(clock?: ClockProvider) {
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
   }
 
   public verifyPeer(
@@ -70,7 +67,7 @@ export class MutualTlsTenantVerifier {
       const match = SPIFFE_REGEX.exec(uri);
       if (!match) continue;
       const [, trustDomain, certTenant, workloadId] = match;
-      if (trustDomain === anchor.spiffeTrustDomain && certTenant === anchor.tenantId) {
+      if (trustDomain === anchor.spiffeTrustDomain && certTenant === anchor.tenantId && workloadId) {
         return ok({
           tenantId: anchor.tenantId,
           spiffeId: uri,

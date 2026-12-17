@@ -69,7 +69,7 @@ export class SecurityError extends KernelError {
       code: securityCode,
       message,
       statusCode,
-      details,
+      ...(details !== undefined ? { details } : {}),
     });
     this.name = "SecurityError";
     this.securityCode = securityCode;

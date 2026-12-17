@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import type { ClockProvider } from "@lexsank/core-time";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
 export type CircuitState = "CLOSED" | "OPEN" | "HALF_OPEN";
 
@@ -53,10 +53,7 @@ export class HybridCircuitBreaker {
 
   constructor(config: CircuitBreakerConfig, clock?: ClockProvider) {
     this.#config = config;
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
   }
 
   public get state(): CircuitState {

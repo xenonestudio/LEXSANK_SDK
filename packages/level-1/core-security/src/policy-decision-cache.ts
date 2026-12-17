@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import type { ClockProvider } from "@lexsank/core-time";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { RawPolicyEngineOutput } from "./policy-runtime.js";
 import type { TenantId } from "./tenant-partition.js";
 
@@ -35,10 +35,7 @@ export class PerTenantPolicyDecisionCache {
   readonly #config: TenantCacheConfig;
 
   constructor(clock?: ClockProvider, config: TenantCacheConfig = DEFAULT_CACHE_CONFIG) {
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
     this.#config = config;
   }
 

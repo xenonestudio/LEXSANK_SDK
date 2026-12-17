@@ -25,8 +25,8 @@ export class MultitenantVectorStore {
   readonly #indexes = new Map<string, TenantHnswIndex>();
   readonly #nodeId: string;
   readonly #config: HnswIndexConfig;
-  readonly #clock?: ClockProvider;
-  readonly #gate?: MemoryTenantGatePort;
+  readonly #clock: ClockProvider | undefined;
+  readonly #gate: MemoryTenantGatePort | undefined;
 
   constructor(options: {
     nodeId: string;

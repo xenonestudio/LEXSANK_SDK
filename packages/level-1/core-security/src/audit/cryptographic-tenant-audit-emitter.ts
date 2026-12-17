@@ -83,12 +83,12 @@ export class CryptographicTenantAuditEmitter {
       sequence,
       previousHashHex: state.lastHashHex,
       hlc,
-      actorId: params.actorId,
+      ...(params.actorId !== undefined ? { actorId: params.actorId } : {}),
       action: params.action,
       severity: params.severity,
       outcome: params.outcome,
-      traceId: params.traceId,
-      spanId: params.spanId,
+      ...(params.traceId !== undefined ? { traceId: params.traceId } : {}),
+      ...(params.spanId !== undefined ? { spanId: params.spanId } : {}),
       payload: redactObject(params.payload),
     };
 
@@ -135,12 +135,12 @@ export async function verifyTenantAuditChain(
       sequence: t.sequence,
       previousHashHex: t.previousHashHex,
       hlc: t.hlc,
-      actorId: t.actorId,
+      ...(t.actorId !== undefined ? { actorId: t.actorId } : {}),
       action: t.action,
       severity: t.severity,
       outcome: t.outcome,
-      traceId: t.traceId,
-      spanId: t.spanId,
+      ...(t.traceId !== undefined ? { traceId: t.traceId } : {}),
+      ...(t.spanId !== undefined ? { spanId: t.spanId } : {}),
       payload: t.payload,
     };
     const canonical = canonicalizeUnsignedTrace(unsigned);

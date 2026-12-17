@@ -3,7 +3,7 @@
 
 import { zeroize } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import type { ClockProvider } from "@lexsank/core-time";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import { SecurityError } from "./policy-types.js";
 import type { TenantId } from "./tenant-partition.js";
 
@@ -48,10 +48,7 @@ export class MemoryIsolationBoundary {
   readonly #defaultQuota: CompartmentQuota;
 
   constructor(clock?: ClockProvider, defaultQuota: CompartmentQuota = DEFAULT_QUOTA) {
-    this.#clock = clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = clock ?? new SystemClock();
     this.#defaultQuota = deepFreeze({ ...defaultQuota });
   }
 
@@ -97,7 +94,7 @@ export class MemoryIsolationBoundary {
       key,
       bytes: isolatedCopy,
       expiresAtMs: this.#clock.nowMs() + ttlMs,
-      meta: options?.meta ? deepFreeze({ ...options.meta }) : undefined,
+      ...(options?.meta ? { meta: deepFreeze({ ...options.meta }) } : {}),
     });
     comp.usedBytes += isolatedCopy.byteLength;
     return ok(undefined);

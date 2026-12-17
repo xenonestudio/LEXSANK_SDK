@@ -16,7 +16,7 @@ export type MemoryErrorCode =
 
 export class MemoryError extends KernelError {
   public readonly memoryCode: MemoryErrorCode;
-  public readonly tenantId?: string;
+  public readonly tenantId: string | undefined;
 
   constructor(
     memoryCode: MemoryErrorCode,
@@ -25,11 +25,12 @@ export class MemoryError extends KernelError {
     tenantId?: string,
     details?: Record<string, unknown>
   ) {
+    const mergedDetails = tenantId ? { tenantId, ...details } : details;
     super({
       code: memoryCode,
       message,
       statusCode,
-      details: tenantId ? { tenantId, ...details } : details,
+      ...(mergedDetails !== undefined ? { details: mergedDetails } : {}),
     });
     this.name = "MemoryError";
     this.memoryCode = memoryCode;

@@ -4,7 +4,7 @@
 import { canonicalJson } from "@lexsank/core-canonical";
 import { timingSafeEqualBytes } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import { BoundedHlcClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
+import { BoundedHlcClock, SystemClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
 import {
   type AccessEvaluationRequest,
   type CapabilityGrant,
@@ -66,15 +66,12 @@ export class SecurityContextEngine {
   readonly #masterKey: Uint8Array;
   readonly #clock: ClockProvider;
   readonly #hlc: BoundedHlcClock;
-  readonly #revocationOracle?: RevocationOracle;
+  readonly #revocationOracle: RevocationOracle | undefined;
   readonly #defaultTtlMs: number;
 
   constructor(options: SecurityContextEngineOptions) {
     this.#masterKey = Uint8Array.from(options.masterKeyBytes);
-    this.#clock = options.clock ?? {
-      nowMs: () => Date.now(),
-      nowIso: () => new Date().toISOString(),
-    };
+    this.#clock = options.clock ?? new SystemClock();
     this.#hlc = new BoundedHlcClock(options.nodeId, this.#clock);
     this.#revocationOracle = options.revocationOracle;
     this.#defaultTtlMs = options.defaultTtlMs ?? 5 * 60_000;
@@ -110,7 +107,7 @@ export class SecurityContextEngine {
       expiresAtMs: nowMs + ttlMs,
       hlc: this.#hlc.now(),
       grants: Object.freeze(params.grants.map((g) => Object.freeze({ ...g }))),
-      attestation: params.attestation ? Object.freeze({ ...params.attestation }) : undefined,
+      ...(params.attestation ? { attestation: Object.freeze({ ...params.attestation }) } : {}),
     });
 
     const macRes = await this.#signClaims(claims);

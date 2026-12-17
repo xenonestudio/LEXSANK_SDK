@@ -120,7 +120,7 @@ export class CausalPromptDag {
       payloadDigest,
       canonicalPayload,
       correlationId: params.correlationId,
-      tokenUsage: params.tokenUsage,
+      ...(params.tokenUsage !== undefined ? { tokenUsage: params.tokenUsage } : {}),
     });
     this.#nodes.set(nodeCid, node);
     return ok(node);

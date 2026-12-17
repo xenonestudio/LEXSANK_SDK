@@ -4,6 +4,7 @@
 import { canonicalJson } from "@lexsank/core-canonical";
 import { digestHex, safeRandomBytes, zeroize } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
+import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { DataEncryptionAlgorithm, KmsProviderPort, WrappedDekPayload } from "./kms-port.js";
 import { SecurityError } from "./policy-types.js";
 import type { TenantId } from "./tenant-partition.js";
@@ -35,17 +36,19 @@ const TEXT_ENCODER = new TextEncoder();
 export class EnvelopeEncryptionEngine {
   readonly #kms: KmsProviderPort;
   readonly #kekResolver: KekResolverPort;
+  readonly #clock: ClockProvider;
 
-  constructor(kms: KmsProviderPort, kekResolver: KekResolverPort) {
+  constructor(kms: KmsProviderPort, kekResolver: KekResolverPort, clock?: ClockProvider) {
     this.#kms = kms;
     this.#kekResolver = kekResolver;
+    this.#clock = clock ?? new SystemClock();
   }
 
   public async encrypt(
     envelopeId: string,
     plaintext: Uint8Array,
     aad: EnvelopeAadContext,
-    nowMs = Date.now()
+    nowMs = this.#clock.nowMs()
   ): Promise<Result<EncryptedEnvelope, SecurityError>> {
     const subtle = globalThis.crypto?.subtle;
     if (!subtle) {

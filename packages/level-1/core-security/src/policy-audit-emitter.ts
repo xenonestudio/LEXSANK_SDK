@@ -47,7 +47,7 @@ export class PolicyDecisionAuditEmitter {
       actionName: context.action.name,
       allow: output.allow,
       matchedRuleIds: Object.freeze([...output.matchedRuleIds]),
-      bundleRevision,
+      ...(bundleRevision !== undefined ? { bundleRevision } : {}),
       reason: output.reason,
       hlc,
     });

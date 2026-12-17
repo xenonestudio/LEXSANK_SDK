@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { zeroize } from "@lexsank/core-crypto";
-import { BoundedHlcClock, type ClockProvider } from "@lexsank/core-time";
+import { BoundedHlcClock, SystemClock, type ClockProvider } from "@lexsank/core-time";
 import type { SecurityAuditSink } from "./policy-types.js";
 import type { TenantId } from "./tenant-partition.js";
 
@@ -21,12 +21,14 @@ export interface KillSwitchHooks {
 
 export class FulminantSessionKillSwitch {
   readonly #hooks: KillSwitchHooks;
+  readonly #clock: ClockProvider;
   readonly #hlc: BoundedHlcClock;
   #seq = 0;
 
   constructor(nodeId: string, hooks: KillSwitchHooks, clock?: ClockProvider) {
     this.#hooks = hooks;
-    this.#hlc = new BoundedHlcClock(nodeId, clock);
+    this.#clock = clock ?? new SystemClock();
+    this.#hlc = new BoundedHlcClock(nodeId, this.#clock);
   }
 
   /**
@@ -45,7 +47,7 @@ export class FulminantSessionKillSwitch {
     await this.#hooks.revokeSession(handle.sessionId, handle.tenantId, reason);
     if (this.#hooks.auditSink) {
       await this.#hooks.auditSink.emit({
-        eventId: `kill-${++this.#seq}-${Date.now()}`,
+        eventId: `kill-${++this.#seq}-${this.#clock.nowMs()}`,
         tenantId: handle.tenantId,
         action: "SESSION_KILL_SWITCH",
         outcome: "KILL",

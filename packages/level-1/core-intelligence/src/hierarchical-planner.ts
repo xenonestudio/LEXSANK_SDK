@@ -353,8 +353,8 @@ export class HierarchicalPlannerEngine {
       label: task.title,
       timeoutMs: Math.max(2000, task.estimatedLatencyMs * 2),
       retryPolicy: { maxAttempts: Math.max(1, task.maxAttempts), baseDelayMs: 250, maxDelayMs: 4000 },
-      requiredModalities: task.requiredModalities,
-      toolId: task.toolId,
+      ...(task.requiredModalities !== undefined ? { requiredModalities: task.requiredModalities } : {}),
+      ...(task.toolId !== undefined ? { toolId: task.toolId } : {}),
       requiresSecurityApproval: task.requiresHumanApproval ?? task.kind === "PRIMITIVE_TOOL",
       idempotent: true,
     };
