@@ -36,7 +36,7 @@
     "release:lock": "node ./tooling/release-check/verify-release.mjs --update-lock"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
+    "@types/node": "^26.6.12",
     "typescript": "^5.8.3"
   },
   "engines": {
