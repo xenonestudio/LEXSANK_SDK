@@ -30,7 +30,12 @@ const level1Dirs = [
   "packages/level-1/core-face-mapping",
   "packages/level-1/core-transport",
   "packages/level-1/core-p2p",
-  "packages/level-1/core-audit"
+  "packages/level-1/core-audit",
+  "packages/level-1/core-sync",
+  "packages/level-1/core-security",
+  "packages/level-1/core-memory",
+  "packages/level-1/core-intelligence",
+  "packages/level-1/core-ai"
 ];
 
 const adapterDirs = [
