@@ -61,7 +61,7 @@ export class TelemetryAuditBridge implements AuditRecordSink {
           })
         );
       }
-      if (span.attributes["audit.immutable"] === true) {
+      if (span.attributes["audit.immutable"] === true || span.status.code === "ERROR") {
         const res = await this.ledger.append(
           {
             action: `span:${span.name}`,
@@ -92,7 +92,7 @@ export class TelemetryAuditBridge implements AuditRecordSink {
           })
         );
       }
-      if (log.severity === "ERROR" || log.severity === "FATAL") {
+      if (log.severity === "ERROR" || log.severity === "FATAL" || log.attributes["audit.immutable"] === true) {
         const res = await this.ledger.append(
           {
             action: `log:${log.severity.toLowerCase()}`,
