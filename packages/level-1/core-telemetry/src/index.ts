@@ -80,7 +80,8 @@ export class SpanRecorder {
     const ctx = assertActiveContext(context);
     if (!ctx.ok) return err(ctx.error);
 
-    if (BLOCKED_SPAN_PATTERNS.some((p) => matchesPattern(p, name.toLowerCase(), ":"))) {
+    const normalizedSpanName = name.trim().toLowerCase().replace(/[/.]+/g, ":");
+    if (BLOCKED_SPAN_PATTERNS.some((p) => matchesPattern(p, normalizedSpanName, ":"))) {
       return err(
         new KernelError({
           code: "SPAN_BLOCKED",
