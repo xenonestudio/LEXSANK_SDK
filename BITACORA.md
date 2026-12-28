@@ -1,5 +1,5 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
-<!-- Creado: 2026-12-15 | Editado: 2026-12-16 -->
+<!-- Creado: 2026-12-15 | Editado: 2026-12-28 -->
 
 # BITÁCORA — LEXSANK_SDK
 
@@ -125,3 +125,8 @@
 - **Rendimiento y compatibilidad:** Reemplazado `sort()+shift()` en HNSW `#searchLayer` por min-heap/max-heap binarios + guard `k=NaN`; añadidos scripts `typecheck` en `core-security`, `core-memory`, `core-intelligence` y `core-ai`; eliminado `localeCompare` en comparadores HLC/CRDT.
 - **Issues #3, #5, #6:** Verificación criptográfica/expiración de quote y restricción `allowInsecureHttp` en `TeeEnclaveCustodyAdapter` (#3); binding de `issuedAtIso`/`keyId`/`keyVersion` en `WebhookPayloadSigner` + lock `inFlight` en `NotificationDispatcher` (#5); coalescing de `CREDIT_GRANT` en `MultiplexedSessionDriver` (#6).
 - **Verificación:** Nueva suite `scripts/tests/verify-nexus-v020.mjs` integrada en `verify:all`. `audit:arch` (`31` paquetes, `violations=0`), `build:v020` y `typecheck` (36 workspaces) 0 errores, **62/62 pruebas + formal + fuzzing PASS**, y `release:check` PASS.
+
+## 2026-12-28 — Enriquecimiento y sellado de `PolicyDecisionAuditEmitter` (`@lexsank/core-security`)
+- **Esquema y contrato (`policy-audit-emitter.ts`):** Ampliado `PolicyDecisionAuditRecord` con `eventType`, `contextDigestHex`, `policyMode`, `cacheHit`, `evaluationDurationUs`, `obligations`, `traceId`, `spanId` y `recordDigestHex`. Añadida interfaz retrocompatible `PolicyDecisionAuditOptions` y conservado `metadata.executionMode` en el sink.
+- **Seguridad y causalidad:** Normalización de `roles` (deduplicados y ordenados) antes de `canonicalJson` + `digestHex("SHA-256", ...)` para evitar fuga de PII/contexto en claro; sellado canónico `recordDigestHex` y congelación profunda (`Object.freeze`) en `obligations` y `parameters`; propagación W3C (`traceId`/`spanId`) al `SecurityAuditSink`.
+- **Verificación:** `build` y `typecheck` de `@lexsank/core-security` en 0 errores; `scripts/tests/verify-nexus-v020.mjs` **10/10 passed** (incluyendo invariancia de digest, cero fuga de PII y orden causal `HlcStamp`).

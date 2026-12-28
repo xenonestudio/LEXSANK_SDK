@@ -10,6 +10,7 @@ import {
   MutualTlsTenantVerifier,
   CoffSecurityEnvelopePackager,
   CryptographicTenantAuditEmitter,
+  PolicyDecisionAuditEmitter,
   WebCryptoEd25519TraceSigner,
   verifyTenantAuditChain
 } from "../../packages/level-1/core-security/dist/index.js";
@@ -363,6 +364,113 @@ await test("Issue #5 & #6: NotificationDispatcher in-flight lock & SessionDriver
   const pumped = driver.pump();
   assert.equal(pumped, 1);
   assert.equal(sentFrames.length, 1);
+});
+
+await test("core-security: PolicyDecisionAuditEmitter enriches record, digests context, seals payload & avoids PII leak", async () => {
+  const clock = new ManualClock(1_700_000_000_000);
+  const events = [];
+  const emitter = new PolicyDecisionAuditEmitter(
+    "policy-node-1",
+    { emit: (ev) => { events.push(ev); } },
+    clock
+  );
+
+  const baseCtx = {
+    tenantId: "t1",
+    correlationId: "corr-policy-1",
+    subject: {
+      subjectId: "subj-1",
+      tenantId: "t1",
+      kind: "USER",
+      roles: ["editor", "analyst"],
+      mfaVerified: true,
+      clearance: "CONFIDENTIAL"
+    },
+    resource: {
+      resourceId: "res-99",
+      tenantId: "t1",
+      resourceType: "DOCUMENT",
+      classification: "INTERNAL"
+    },
+    action: { name: "READ", mutationMode: "READ_ONLY" },
+    environment: {
+      networkZone: "PRIVATE_MESH",
+      timestampMs: clock.nowMs(),
+      mtlsVerified: true,
+      geoCountryCode: "US-SECRET-LOC"
+    }
+  };
+
+  const r1 = await emitter.emitDecision(
+    baseCtx,
+    {
+      allow: true,
+      matchedRuleIds: ["rule-allow-read"],
+      reason: "Role permitted",
+      obligations: [{ kind: "REDACT_FIELD", parameters: { field: "ssn" } }],
+      executionMode: "COMPILED_WASM",
+      evaluationDurationUs: 42
+    },
+    7,
+    {
+      cacheHit: true,
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+      spanId: "00f067aa0ba902b7"
+    }
+  );
+
+  const r2 = await emitter.emitDecision(
+    {
+      ...baseCtx,
+      subject: { ...baseCtx.subject, roles: ["analyst", "editor"] }
+    },
+    {
+      allow: false,
+      matchedRuleIds: ["rule-deny"],
+      reason: "Denied",
+      obligations: [],
+      executionMode: "INTERPRETED_IR",
+      evaluationDurationUs: 120
+    }
+  );
+
+  assert.equal(r1.eventType, "POLICY_DECISION");
+  assert.equal(r1.policyMode, "COMPILED_WASM");
+  assert.equal(r1.cacheHit, true);
+  assert.equal(r1.evaluationDurationUs, 42);
+  assert.equal(r1.bundleRevision, 7);
+  assert.equal(r1.traceId, "4bf92f3577b34da6a3ce929d0e0e4736");
+  assert.equal(r1.spanId, "00f067aa0ba902b7");
+  assert.equal(r1.obligations.length, 1);
+  assert.equal(Object.isFrozen(r1), true);
+  assert.equal(Object.isFrozen(r1.obligations), true);
+  assert.equal(Object.isFrozen(r1.obligations[0]), true);
+  assert.equal(Object.isFrozen(r1.obligations[0].parameters), true);
+  assert.match(r1.contextDigestHex, /^[0-9a-f]{64}$/);
+  assert.match(r1.recordDigestHex, /^[0-9a-f]{64}$/);
+
+  // Same normalized context (different role ordering) must produce identical contextDigestHex
+  assert.equal(r1.contextDigestHex, r2.contextDigestHex);
+  assert.notEqual(r1.recordDigestHex, r2.recordDigestHex);
+
+  // Causal HLC ordering strictly advances
+  assert.equal(
+    r2.hlc.physicalMs > r1.hlc.physicalMs ||
+      (r2.hlc.physicalMs === r1.hlc.physicalMs && r2.hlc.logical > r1.hlc.logical),
+    true
+  );
+
+  // Sink propagation & zero sensitive context leak
+  assert.equal(events.length, 2);
+  assert.equal(events[0].metadata.policyMode, "COMPILED_WASM");
+  assert.equal(events[0].metadata.executionMode, "COMPILED_WASM");
+  assert.equal(events[0].metadata.cacheHit, true);
+  assert.equal(events[0].metadata.traceId, "4bf92f3577b34da6a3ce929d0e0e4736");
+  assert.equal(events[0].metadata.spanId, "00f067aa0ba902b7");
+  assert.equal(events[0].metadata.contextDigestHex, r1.contextDigestHex);
+  assert.equal(events[0].metadata.recordDigestHex, r1.recordDigestHex);
+  assert.equal(JSON.stringify(r1).includes("US-SECRET-LOC"), false);
+  assert.equal(JSON.stringify(events[0]).includes("US-SECRET-LOC"), false);
 });
 
 console.log(`Nexus v0.2.0 Tests: ${passed}/${passed + failed} passed`);
