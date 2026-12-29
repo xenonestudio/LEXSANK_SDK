@@ -29,8 +29,8 @@ jobs:
       - name: Build v0.2.0 packages
         run: npm run build:v020
 
-      - name: Run full verification, formal invariants & deterministic fuzzing
-        run: npm run verify:all
+      - name: Run full verification, stress, break-limits, isolation, formal & fuzzing
+        run: npm run verify:full
 
       - name: Audit dependencies (high/critical)
         run: npm audit --audit-level=high
