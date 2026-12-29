@@ -205,3 +205,8 @@
 - **Especificación archivada:** `docs/specs/core-crypto-2026-12-29.md`.
 - **Implementación aditiva (`packages/level-0/core-crypto/src/symmetric-kdf.ts`):** Cero deps externas, puro WebCrypto. Añadidos `DEFAULT_CRYPTO_BOUNDS` (`maxPayloadBytes: 10 MiB`, `maxKdfMemoryKiB: 64 MiB`, `maxKdfIterations: 10`, `timeoutMs: 500`), `CryptoOperationContext`, `hashBounded`, `encryptAesGcm`/`decryptAesGcm` (con `AAD` opcional, IV 96b y `zeroizeBytes` en `finally`) y `deriveHkdfSha256`.
 - **Verificación:** `build:v020`, `typecheck`, `audit:arch` (`42` paquetes, `violations=0`) y `verify-crypto-extensions.mjs` (**3/3 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-eval` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-eval-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-eval`):** Cero deps externas, cero `eval`/`new Function`. Incluye `EvalError`, `DEFAULT_EVAL_BOUNDS` (`maxDepth: 32`, `maxNodes: 1024`, `maxSteps: 10000`, `maxScriptBytes: 65536`, `timeoutMs: 50`), parser descendente recursivo (`parseExpression`) bloqueando globales/prototipos (`__proto__`, `constructor`, `prototype`, `globalThis`, `process`, `eval`, `Function`) y evaluador determinista (`evaluateExpression`/`evaluateAst`) con funciones puras monetarias (`round2`, `iva16`, `toBcv`, `min`, `max`, `abs`).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`43` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-eval.mjs` (**2/2 passed**).
