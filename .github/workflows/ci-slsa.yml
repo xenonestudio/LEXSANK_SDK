@@ -60,6 +60,6 @@ jobs:
           path: ./artifacts
 
       - name: Attest Build Provenance (SLSA Level 3 via OIDC)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "./artifacts/sbom.cdx.json"
