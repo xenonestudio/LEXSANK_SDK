@@ -175,3 +175,8 @@
 - **Especificación archivada:** `docs/specs/core-access-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-access`):** Cero deps externas, cero `node:*`. Incluye `AccessError`, `assertTenantIsolation` (anti-spoofing cross-tenant), `evaluateAllConditions` (ABAC puro sin `eval`), `AccessDecisionCache` (`LruTtlCache` + `canonicalJson` por tenant/epoch/versión), `emitAccessAudit` (`redactObject` + SHA-256 `payloadHashHex`) y `RealTimePolicyEngine` (`deny-overrides`, `fail-closed`, `matchesPattern` anti-ReDoS y expiración vía `ClockProvider`).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`38` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-access.mjs` (**2/2 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-transformation` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-transformation-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-transformation`):** Cero dependencias (`dependencies: {}`), cero `node:*`. Incluye `createPipeline` (inmutable, `fail-fast`/`collect-errors`), `safeClone`/`deepFreeze` (anti-ciclos y anti-`__proto__`), `mapSchema`, `normalizeValue`, `allOfRules`/`anyOfRules` y type guards puros.
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`39` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-transformation.mjs` (**2/2 passed**).

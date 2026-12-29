@@ -42,7 +42,8 @@ const level1Dirs = [
   "packages/level-1/core-config",
   "packages/level-1/core-worker",
   "packages/level-1/core-schema",
-  "packages/level-1/core-access"
+  "packages/level-1/core-access",
+  "packages/level-1/core-transformation"
 ];
 
 const adapterDirs = [
