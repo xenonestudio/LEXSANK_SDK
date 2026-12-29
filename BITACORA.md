@@ -210,3 +210,8 @@
 - **Especificación archivada:** `docs/specs/core-eval-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-eval`):** Cero deps externas, cero `eval`/`new Function`. Incluye `EvalError`, `DEFAULT_EVAL_BOUNDS` (`maxDepth: 32`, `maxNodes: 1024`, `maxSteps: 10000`, `maxScriptBytes: 65536`, `timeoutMs: 50`), parser descendente recursivo (`parseExpression`) bloqueando globales/prototipos (`__proto__`, `constructor`, `prototype`, `globalThis`, `process`, `eval`, `Function`) y evaluador determinista (`evaluateExpression`/`evaluateAst`) con funciones puras monetarias (`round2`, `iva16`, `toBcv`, `min`, `max`, `abs`).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`43` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-eval.mjs` (**2/2 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-store` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-store-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-store`):** Cero deps externas, cero `node:*`. Incluye `StoreError`, `DEFAULT_STORE_BOUNDS` (`maxRecordBytes: 1 MiB`, `maxBatchOps: 500`, `maxQueryLimit: 1000`, `walFlushIntervalMs: 100`, `queryTimeoutMs: 2000`) e `InMemoryCoreStore` (OCC `version`, `etag` SHA-256 vía `@lexsank/core-crypto`, WAL append-only, Outbox, índices secundarios deterministas y rollback atómico).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`44` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-store.mjs` (**1/1 passed**).
