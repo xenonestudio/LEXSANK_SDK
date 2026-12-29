@@ -165,3 +165,8 @@
 - **Especificación archivada:** `docs/specs/core-worker-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-worker`):** Cero deps externas, cero `node:*`. Incluye `WorkerError`, contratos (`ResourceBudget`, `IsolationPolicy`, `WorkerRuntimeAdapter`, `WorkerTaskEnvelope`, `WorkerHealthSnapshot`), `WorkerLifecycleMachine`, validadores de políticas y medición UTF-8 canónica (`policy.ts`), y `WorkerSupervisor` (concurrencia, idempotencia por tenant, `PatternIndex`, timeouts con limpieza `finally`, backoff/reintentos vía Nivel 0 y eventos redactados).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`36` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-worker.mjs` (**2/2 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-schema` (v0.2.0)
+- **Especificaciones archivadas:** `docs/specs/core-schema-plan-2026-12-29.md` y `docs/specs/core-schema-arch-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-schema`):** Cero deps externas, cero `node:*`. Incluye `SchemaValidationError`, `validateSchema` (`string`, `number`, `boolean`, `null`, `literal`, `array`, `object` con `reject|strip|passthrough`, `union` discriminada, `nullable`, guardas anti-`__proto__`, anti-ciclos `WeakSet` y cotas anti-DoS), `serializeContract`/`deserializeContract` canónicos y `SchemaRegistry` (`checkSchemaCompatibility` + evolución BFS encadenada).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`37` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-schema.mjs` (**3/3 passed**).
