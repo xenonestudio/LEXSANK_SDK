@@ -160,3 +160,8 @@
 - **Especificación archivada:** `docs/specs/core-config-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-config`):** Cero deps externas, cero `node:*`. Incluye `ConfigError`/`ConfigSchema`/`ResolvedConfig`, `resolveEnvironment`, `mergeConfigLayers` (precedencia determinista + bloqueo anti-prototype pollution), `validateAndCoerceConfig` (coerción explícita + `deepFreeze`), `redactConfig` (`secret: true` + `PatternIndex` + `redactObject`) y `loadConfig` (`ClockProvider`, `AbortSignal`, `digestHex` SHA-256 canónico).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`35` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-config.mjs` (**3/3 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-worker` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-worker-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-worker`):** Cero deps externas, cero `node:*`. Incluye `WorkerError`, contratos (`ResourceBudget`, `IsolationPolicy`, `WorkerRuntimeAdapter`, `WorkerTaskEnvelope`, `WorkerHealthSnapshot`), `WorkerLifecycleMachine`, validadores de políticas y medición UTF-8 canónica (`policy.ts`), y `WorkerSupervisor` (concurrencia, idempotencia por tenant, `PatternIndex`, timeouts con limpieza `finally`, backoff/reintentos vía Nivel 0 y eventos redactados).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`36` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-worker.mjs` (**2/2 passed**).

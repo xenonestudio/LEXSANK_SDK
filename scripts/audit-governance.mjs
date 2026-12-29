@@ -39,7 +39,8 @@ const level1Dirs = [
   "packages/level-1/core-resilience-runtime",
   "packages/level-1/core-observability",
   "packages/level-1/core-scheduler",
-  "packages/level-1/core-config"
+  "packages/level-1/core-config",
+  "packages/level-1/core-worker"
 ];
 
 const adapterDirs = [
