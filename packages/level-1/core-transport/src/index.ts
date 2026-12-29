@@ -537,3 +537,7 @@ export * from "./reassembler.js";
 export * from "./stream-accumulator.js";
 export * from "./session-driver.js";
 export * from "./traffic-shaper.js";
+export * from "./ports.js";
+export * from "./router.js";
+export * from "./crypto-channel.js";
+export * from "./transport-engine.js";
