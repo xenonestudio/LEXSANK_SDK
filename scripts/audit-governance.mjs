@@ -50,7 +50,8 @@ const level1Dirs = [
   "packages/level-1/core-eval",
   "packages/level-1/core-store",
   "packages/level-1/core-stream",
-  "packages/level-1/core-hardware"
+  "packages/level-1/core-hardware",
+  "packages/level-1/core-opt"
 ];
 
 const adapterDirs = [

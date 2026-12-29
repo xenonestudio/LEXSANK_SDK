@@ -225,3 +225,8 @@
 - **Especificación archivada:** `docs/specs/core-hardware-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-hardware`):** Cero deps externas, cero `node:*`. Incluye `HardwareError`, `DEFAULT_HARDWARE_BOUNDS`, contratos multiplataforma (`windows`/`linux`/`android`/`mikrotik`/`sbc`), `selectOptimalAccelerator` (AI/NPU, video codecs, VRAM), `PeripheralRegistry` (diff hotplug y redacción de `busPath`) y `evaluateHardwareGovernance` (`allow`/`throttle`/`fallback_cpu`/`deny` con protección térmica, batería y vendors denegados).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`46` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-hardware.mjs` (**3/3 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-opt` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-opt-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-opt`):** Cero deps externas, cero `node:*`. Incluye `OptError`, `DEFAULT_MCU_PROFILES` (`mcu-avr`, `mcu-arm`, `mcu-esp32`, `router-embedded`, `sbc`, `edge-generic`), `FixedBufferPool` (bloques preasignados, liberación idempotente y `zeroize`), `computeHeapFragmentationPct` y `evaluateDegradationPlan` (stack guard → `safe-mode`, fragmentación/heap → `nominal`/`throttled`/`compressed`/`shedding`/`safe-mode`).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`47` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-opt.mjs` (**2/2 passed**).
