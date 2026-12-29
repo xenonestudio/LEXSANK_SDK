@@ -230,3 +230,26 @@
 - **Especificación archivada:** `docs/specs/core-opt-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-opt`):** Cero deps externas, cero `node:*`. Incluye `OptError`, `DEFAULT_MCU_PROFILES` (`mcu-avr`, `mcu-arm`, `mcu-esp32`, `router-embedded`, `sbc`, `edge-generic`), `FixedBufferPool` (bloques preasignados, liberación idempotente y `zeroize`), `computeHeapFragmentationPct` y `evaluateDegradationPlan` (stack guard → `safe-mode`, fragmentación/heap → `nominal`/`throttled`/`compressed`/`shedding`/`safe-mode`).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`47` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-opt.mjs` (**2/2 passed**).
+
+## 2026-12-29 — Hardening P0/P1, Optimización de Colas y Validación Colab (Linux)
+- **Seguridad (`3c6e292`):** Promovidos `safeJsonReviver` y `compareLex` a `@lexsank/core-canonical`; `timingSafeEqualHex` + `safeJsonReviver` en `core-sync/cold-recovery.ts`, `core-schema`, `core-auth` y `core-transport`; 8 reemplazos de `localeCompare`; `AbortSignal` + motivo DLQ en `SiemCoffForwarderEngine`; `package-lock.json` sincronizado y SBOM regenerado.
+- **Rendimiento (`dae2e3e`):** `binary min-heap` en `DeterministicJobQueue`, cursor `head++` en `DirectedGraph`, drenado por lotes seguro ante re-entrancia en `ObservabilityEventRouter` y compactación amortizada en `BackpressureController`.
+- **Pruebas y paridad cruzada (`60650ce`, `d31a31d`, `d03ad12`, `aa35d61`, `8f08151`, `51ff2b3`):** Suites `stress-redteam-hardening.mjs` (16/16 PASS; soak `33.85M ops` en Colab Linux, `heapDelta = -2.59 MB`), `stress-break-limits.mjs` (10 probes; `72.96M ops` en 4 núcleos), `verify-isolation-matrix.mjs` (`0` violaciones, `100%` subproceso aislado, `6/6 combos`), notebook `tooling/benchmarks/LEXSANK_SDK_Colab_T4_Benchmark.ipynb`, y reportes archivados en `docs/` y Google Drive (`lexsank_nexus`).
+
+## 2026-12-29 — Release `v0.3.0` (6 paquetes nuevos + suites industriales/KAT/ASVS + soak 5 min)
+- **CI y benchmarks (`5d65392`):** `npm run verify:full` integrado en `.github/workflows/ci-slsa.yml` y `scripts/tests/bench-sockets-loopback-gc.mjs` (TCP loopback `11,672 msg/s`, `100%` entrega, `heapDelta = +0.47 MB`; WS burst `31,046 msg/s`).
+- **Nuevos paquetes `level-1` (`58f2321`, `c2e0e0f`, `02b5134`):** `@lexsank/core-safety`, `@lexsank/core-testing`, `@lexsank/core-i18n`, `@lexsank/core-feature-flags`, `@lexsank/core-net` y `@lexsank/core-gpu`.
+- **Suites de aseguramiento (`8e4757d`, `daa9a55`, `1732aa4`, `cefa793`, `00103c2`):** `verify-industrial-qa.mjs` (`7/7`), `verify-high-assurance.mjs` (`6/6`), `verify-compliance-controls.mjs` (`4/4`), `verify-crypto-kat.mjs` (`4/4`: NIST SHA-256, RFC 5869 HKDF, AES-256-GCM, PoR Merkle), `verify-asvs-enterprise.mjs` (`5/5`), redacción PCI/HIPAA/FERPA en `core-canonical`, y `.github/workflows/sast-codeql.yml`.
+- **Ejecución unificada y tag (`835f9e6`, tag `v0.3.0`):** `run-unified-suite.mjs` (`9/9 PASS`, soak aleatorio `300 s`, `2,985,676 ops`, `905` ciclos AES-GCM, `0` errores, Heap `5.79 → 6.02 MB`). Reporte en `docs/REPORTE_UNIFICADO_PRUEBAS_v0.3.0.md`.
+
+## 2026-12-29 — Release `v0.3.1` (10 adaptadores de Nivel 2, 63 paquetes totales)
+- **Nuevos adaptadores (`6a57190`, `afd7863`, `d2d3742`, `1577781`, `dbe673d`, `2a3edac`, tag `v0.3.1`):**
+  - `@lexsank/adapter-gpu-webgpu` (`GpuBackendPort` + `CpuFallbackPort` + presupuesto VRAM).
+  - `@lexsank/adapter-telemetry-otlp-http` (`TelemetryTransportPort` HTTPS + `HostPacingGuard`).
+  - `@lexsank/adapter-storage-indexeddb` (persistencia offline aislada por `tenantId:namespace:key`).
+  - `@lexsank/adapter-ai-gemini`, `@lexsank/adapter-ai-ollama`, `@lexsank/adapter-ai-openai-compat` (`ModelProviderPort` resiliente).
+  - `@lexsank/adapter-http-health` (`/api/v1/health` y `/api/v1/telemetry` con `no-store, private`).
+  - `@lexsank/adapter-webhook-hmac` (HMAC-SHA256 + anti-replay + `timingSafeEqualHex`).
+  - `@lexsank/adapter-http-client` (coalescing de `GET`, `Idempotency-Key`, pacing, jitter determinista).
+  - `@lexsank/adapter-secrets-env` (leases en memoria con TTL y zeroizado automático).
+- **Verificación:** `npm audit: 0`, `build:v020` OK, `verify-isolation-matrix.mjs` (`staticViolations=0 | standalone=63/63 | combos=6/6`), SBOM `69` componentes.

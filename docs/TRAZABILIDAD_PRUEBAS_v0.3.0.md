@@ -3,7 +3,7 @@
 
 # Matriz de Trazabilidad de Pruebas — LEXSANK_SDK v0.3.0
 
-**Total de paquetes trazados:** 53  
+**Total de paquetes trazados:** 63  
 **Gate de CI:** `.github/workflows/ci-slsa.yml` → `npm run verify:full` + `npm audit` + `npm run sbom`  
 **Aviso:** Evidencia técnica de soporte para `ISO/IEC 25010`, `ISO/IEC 29119`, `SOC 2` e `ISO/IEC 27001`. No sustituye auditoría externa acreditada.
 
@@ -56,9 +56,19 @@
 | `@lexsank/core-transformation` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-transport` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-worker` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-ai-gemini` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-ai-ollama` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-ai-openai-compat` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/app-shell` | `adapters` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/adapter-custody-adaptive` | `adapters` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-gpu-webgpu` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-http-client` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-http-health` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/adapter-persistence` | `adapters` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/adapter-pqc-node` | `adapters` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-secrets-env` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/adapter-sockets-node` | `adapters` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/adapter-sockets-web` | `adapters` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-storage-indexeddb` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-telemetry-otlp-http` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/adapter-webhook-hmac` | `adapters` | `0.3.1` | `verify:full` + `verify-isolation-matrix.mjs` |

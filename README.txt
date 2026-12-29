@@ -1,60 +1,85 @@
 LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
-Creado: 2026-12-15 | Editado: 2026-12-16
+Creado: 2026-12-15 | Editado: 2026-12-29
 
 ========================================================================
-LEXSANK_SDK v0.2.0 — Monorepo SDK Core, Persistencia, P2P, Observabilidad y Design System
+LEXSANK_SDK v0.3.1 — Monorepo SDK Modular, Seguridad, IA y Design System
 ========================================================================
 
-1. ALCANCE
-----------
-Monorepo modular en TypeScript estricto (ESM, composite: true) compuesto por:
-- Nivel 0 (`packages/level-0/*`, 6 paquetes, 0 deps externas):
+1. ALCANCE Y ESTADO ACTUAL (TAG: v0.3.1)
+----------------------------------------
+Monorepo modular en TypeScript estricto (ESM, composite: true) compuesto por **63 paquetes aislados**
+(6 `level-0` + 41 `level-1` + 16 `adapters`), con **0 dependencias externas** y **0 imports `node:*`**
+en todas las capas puras (`level-0` y `level-1`):
+
+- Nivel 0 (`packages/level-0/*`, 6 paquetes):
   `core-canonical`, `core-time`, `core-kernel`, `core-crypto`, `core-patterns`, `core-resilience`.
-- Nivel 1 (`packages/level-1/*`, 14 paquetes puros, solo consumen Nivel 0):
-  `core-auth`, `core-rbac`, `core-profile`, `core-currency`, `core-relations`, `core-address`,
-  `core-telemetry`, `core-notifications`, `core-layout`, `core-identity-media`, `core-face-mapping`,
-  `core-transport`, `core-p2p`, `core-audit`.
-- Nivel 2 (`packages/adapters/*`, 6 adaptadores/puentes):
-  `adapter-persistence` (SQLite/PostgreSQL/MySQL + OutboxWorker + Migrations + Telemetry),
-  `adapter-sockets-web` (WebSocket + WebRTC), `adapter-sockets-node` (TCP/TLS + WS), `app-shell` (`TelemetryAuditBridge`),
-  `adapter-pqc-node` (PQC híbrido `X25519+ML-KEM-768` / `Ed25519+ML-DSA-65` + verificador SPKI cacheado),
-  `adapter-custody-adaptive` (TEE enclave + crate Rust `zeroize`/`mlock` + fallback automático Node).
-- Design System Multiplataforma (`packages/core-*`, `packages/platform-web`, `packages/platform-android`):
-  Tokens OKLCH, `ReactiveBus`, cinemática 120 FPS, accesibilidad WAI-ARIA, React 19 + Tailwind v4 y Jetpack Compose + Skia.
+- Nivel 1 (`packages/level-1/*`, 41 paquetes):
+  - Identidad/Seguridad/Políticas: `core-auth`, `core-rbac`, `core-access`, `core-policy`, `core-security`,
+    `core-audit`, `core-safety`, `core-profile`, `core-identity-media`, `core-face-mapping`.
+  - Datos/Esquemas/Config: `core-schema`, `core-transformation`, `core-store`, `core-memory`,
+    `core-relations`, `core-config`, `core-currency`, `core-address`, `core-i18n`, `core-feature-flags`.
+  - Sync/Red/Coordinación: `core-sync`, `core-transport`, `core-net`, `core-p2p`, `core-coordination`, `core-graph`.
+  - Ejecución/Resiliencia/Observabilidad: `core-resilience-runtime`, `core-scheduler`, `core-worker`,
+    `core-observability`, `core-telemetry`, `core-stream`, `core-notifications`, `core-testing`.
+  - IA/Evaluación/Hardware/Optimización: `core-ai`, `core-intelligence`, `core-eval`, `core-layout`,
+    `core-hardware`, `core-gpu`, `core-opt`.
+- Nivel 2 (`packages/adapters/*`, 16 adaptadores):
+  `adapter-persistence`, `adapter-sockets-web`, `adapter-sockets-node`, `app-shell`, `adapter-pqc-node`,
+  `adapter-custody-adaptive`, `adapter-gpu-webgpu`, `adapter-telemetry-otlp-http`, `adapter-storage-indexeddb`,
+  `adapter-ai-gemini`, `adapter-ai-ollama`, `adapter-ai-openai-compat`, `adapter-http-health`,
+  `adapter-webhook-hmac`, `adapter-http-client`, `adapter-secrets-env`.
 
-Qué NO hace este repositorio directamente:
-- No instala drivers de base de datos externos (`pg`, `mysql2`) ni SDKs OTLP de terceros; usa tipado estructural para que cada app instale solo su motor.
-- La ejecución de Gradle Android requiere configurar `ANDROID_HOME` en el entorno de compilación móvil.
+2. QUÉ NO HACE DIRECTAMENTE ESTE REPOSITORIO
+--------------------------------------------
+- No incluye credenciales ni secretos embebidos; todas las claves se inyectan por el entorno de la app.
+- No sustituye auditorías externas acreditadas (SOC 2 Tipo II, ISO 27001, PCI-DSS, Common Criteria, FIPS 140-3).
+- La compilación móvil Android (Gradle) requiere `ANDROID_HOME`.
 
-2. STACK
---------
-- Node.js >= 24 (ESM, `node:sqlite`, `node:net`, WebCrypto `HMAC-SHA256` / `AES-GCM` / `Ed25519`, PQC `ML-KEM-768` / `ML-DSA-65`)
-- TypeScript 5.8 (`strict: true`, `exactOptionalPropertyTypes: true`, `noUncheckedIndexedAccess: true`)
-- Rust opcional (solo si se compila el crate nativo `packages/adapters/custody-adaptive/native`)
-
-3. USO
-------
-- Instalar y enlazar workspaces:
-  npm install
-- Compilar los 26 paquetes de LEXSANK_SDK v0.2.0:
-  npm run build:v020
-- Auditar gobernanza, 53 pruebas automatizadas, verificación formal y fuzzing:
-  npm run verify:all
-- Generar SBOM CycloneDX 1.5 reproducible:
-  npm run sbom
-- Prueba de carga dinámica integrada:
-  node --expose-gc ./scripts/tests/load-dynamic-military-grade.mjs
-- Compilar tokens y pruebas del Design System:
-  npm run tokens:build
-  npm run build
-  npm test
-
-4. VARIABLES DE ENTORNO
+3. COMANDOS PRINCIPALES
 -----------------------
-El núcleo del SDK no requiere variables de entorno ni secretos embebidos.
-Variables opcionales de despliegue para `@lexsank/adapter-custody-adaptive` (definir solo en entorno local/producción, nunca en Git):
-- `LEXSANK_HOSTING_PROFILE` (`confidential-cloud` | `vps-container` | `shared-hosting` | `serverless` | `local-dev`)
-- `LEXSANK_TEE_ENDPOINT` (URL HTTPS o loopback del puente TEE)
-- `LEXSANK_TEE_MEASUREMENT` (PCR/MRENCLAVE esperado en hex)
-- `LEXSANK_TEE_TOKEN` (token de autenticación interna hacia el enclave)
-Las claves de cifrado, HMAC o credenciales de BD deben inyectarse desde el entorno de la aplicación consumidora.
+- Instalar y enlazar workspaces:
+  npm install --ignore-scripts
+- Compilar los 63 paquetes:
+  npm run build:v020
+- Typecheck global:
+  npm run typecheck
+- Suites funcionales + verificación formal + fuzzing:
+  npm run verify:all
+- Pipeline completo (igual que CI: funcional + estrés + ruptura + aislamiento 63/63 + industrial + HA + compliance + KAT/PoR + ASVS):
+  npm run verify:full
+- Ejecución unificada con soak continuo en intervalos aleatorios y reporte `.md` (5 min por defecto; configurable a 10 min):
+  npm run verify:report
+  $env:DURATION_MINUTES=10; npm run verify:report
+- Benchmark real TCP/WS en loopback (`127.0.0.1`) con `--expose-gc`:
+  npm run bench:sockets:gc
+- Pruebas individuales de seguridad/cumplimiento:
+  npm run verify:industrial
+  npm run verify:ha
+  npm run verify:compliance
+  npm run verify:kat
+  npm run verify:asvs
+- Generar SBOM CycloneDX reproducible (69 componentes):
+  npm run sbom
+
+4. INTEGRACIÓN CONTINUA Y RELEASES
+----------------------------------
+- `.github/workflows/ci-slsa.yml`: `npm ci --ignore-scripts`, `build:v020`, `verify:full`, `npm audit --audit-level=high`, SBOM y atestación SLSA.
+- `.github/workflows/sast-codeql.yml`: análisis estático SAST CodeQL (`javascript-typescript`, `security-extended`).
+- Tags publicados: `v0.3.0`, `v0.3.1`.
+
+5. VARIABLES DE ENTORNO OPCIONALES
+----------------------------------
+El núcleo (`level-0` / `level-1`) no requiere variables de entorno.
+Para adaptadores de despliegue (definir solo en entorno local/producción, nunca en Git):
+- `LEXSANK_HOSTING_PROFILE`, `LEXSANK_TEE_ENDPOINT`, `LEXSANK_TEE_MEASUREMENT`, `LEXSANK_TEE_TOKEN` (`adapter-custody-adaptive`).
+- Claves de API / webhooks / secretos inyectadas explícitamente en constructores (`adapter-ai-gemini`, `adapter-ai-openai-compat`, `adapter-webhook-hmac`, `adapter-secrets-env`).
+
+6. DOCUMENTACIÓN ADICIONAL (`docs/`)
+------------------------------------
+- `docs/INFORME_AUDITORIA_Y_PRUEBAS_v0.2.0.md`
+- `docs/REPORTE_DETALLADO_PRUEBAS_v0.2.0.md`
+- `docs/CIERRE_MODULOS_v0.2.0.md`
+- `docs/REPORTE_UNIFICADO_PRUEBAS_v0.3.0.md`
+- `docs/TRAZABILIDAD_PRUEBAS_v0.3.0.md` (regenerada automáticamente para los 63 paquetes)
+- `docs/MAPA_ESTANDARES_Y_ALCANCE_v0.3.0.md`
+- `tooling/benchmarks/LEXSANK_SDK_Colab_T4_Benchmark.ipynb`
