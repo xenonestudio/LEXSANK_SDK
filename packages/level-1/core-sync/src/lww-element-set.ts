@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, compareLex } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
@@ -343,7 +343,7 @@ export class LwwElementSet<T> {
 
   public async computeStateFingerprint(): Promise<Result<string, SyncConvergenceError>> {
     try {
-      const activeEntries = [...this.entries()].sort(([a], [b]) => a.localeCompare(b));
+      const activeEntries = [...this.entries()].sort(([a], [b]) => compareLex(a, b));
       const canonical = canonicalJson({
         tenantId: this.tenantId,
         namespace: this.namespace,

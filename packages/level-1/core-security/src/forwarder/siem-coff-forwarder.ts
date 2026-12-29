@@ -54,7 +54,14 @@ export class SiemCoffForwarderEngine {
     this.#clock = clock ?? new SystemClock();
   }
 
-  public async forward(envelope: CoffSecurityEnvelope): Promise<{ delivered: boolean; attempts: number }> {
+  public async forward(
+    envelope: CoffSecurityEnvelope,
+    signal?: AbortSignal
+  ): Promise<{ delivered: boolean; attempts: number }> {
+    if (signal?.aborted) {
+      await this.#dlq.write(envelope, "ABORTED");
+      return { delivered: false, attempts: 0 };
+    }
     const now = this.#clock.nowMs();
     if (this.#circuit.openedAtMs !== undefined) {
       if (now - this.#circuit.openedAtMs < this.#policy.circuitResetMs) {
@@ -66,7 +73,12 @@ export class SiemCoffForwarderEngine {
     }
 
     let attempts = 0;
+    let lastReason = "MAX_RETRIES_EXCEEDED";
     while (attempts <= this.#policy.maxRetries) {
+      if (signal?.aborted) {
+        await this.#dlq.write(envelope, "ABORTED");
+        return { delivered: false, attempts };
+      }
       attempts++;
       try {
         const ok = await this.#sink.send(envelope);
@@ -74,8 +86,9 @@ export class SiemCoffForwarderEngine {
           this.#circuit.failures = 0;
           return { delivered: true, attempts };
         }
-      } catch {
-        // Reintentar con backoff exponencial + jitter LCG determinista
+        lastReason = "MAX_RETRIES_EXCEEDED";
+      } catch (cause) {
+        lastReason = cause instanceof Error && cause.name ? `MAX_RETRIES_EXCEEDED:${cause.name}` : "MAX_RETRIES_EXCEEDED:SINK_ERROR";
       }
       if (attempts <= this.#policy.maxRetries) {
         const expDelay = Math.min(
@@ -83,7 +96,11 @@ export class SiemCoffForwarderEngine {
           this.#policy.maxBackoffMs
         );
         const jitter = this.#nextJitter(Math.floor(expDelay * 0.25));
-        await new Promise((resolve) => setTimeout(resolve, expDelay + jitter));
+        const aborted = await this.#sleepAbortable(expDelay + jitter, signal);
+        if (aborted) {
+          await this.#dlq.write(envelope, "ABORTED");
+          return { delivered: false, attempts };
+        }
       }
     }
 
@@ -91,8 +108,25 @@ export class SiemCoffForwarderEngine {
     if (this.#circuit.failures >= this.#policy.circuitFailureThreshold) {
       this.#circuit.openedAtMs = this.#clock.nowMs();
     }
-    await this.#dlq.write(envelope, "MAX_RETRIES_EXCEEDED");
+    await this.#dlq.write(envelope, lastReason);
     return { delivered: false, attempts };
+  }
+
+  #sleepAbortable(ms: number, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const onAbort = (): void => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      const timer = setTimeout(() => {
+        if (signal) signal.removeEventListener("abort", onAbort);
+        resolve(false);
+      }, ms);
+      if (signal) {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+    });
   }
 
   #nextJitter(max: number): number {

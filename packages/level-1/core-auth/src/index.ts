@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { redactObject } from "@lexsank/core-canonical";
+import { redactObject, safeJsonReviver } from "@lexsank/core-canonical";
 import { digestHex, LruTtlCache, safeRandomBytes, timingSafeEqualBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
@@ -502,7 +502,7 @@ export class HardwareAuthService {
           : input.clientDataJson;
       let parsedClientData: { type?: unknown; challenge?: unknown };
       try {
-        parsedClientData = JSON.parse(textDecoder.decode(clientDataBytes)) as { type?: unknown; challenge?: unknown };
+        parsedClientData = JSON.parse(textDecoder.decode(clientDataBytes), safeJsonReviver) as { type?: unknown; challenge?: unknown };
       } catch {
         return err(new AuthError("HARDWARE_ASSERTION_INVALID", "Malformed WebAuthn clientDataJSON", 401));
       }

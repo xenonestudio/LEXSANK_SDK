@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, compareLex } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type ExecutionContext, type Result } from "@lexsank/core-kernel";
 import {
@@ -119,9 +119,9 @@ export class PartitionHealingCoordinator {
     return [...ops].sort((a, b) => {
       const hlcCmp = compareHlcStamps(a.hlc, b.hlc);
       if (hlcCmp !== 0) return hlcCmp;
-      const repCmp = a.replicaId.localeCompare(b.replicaId);
+      const repCmp = compareLex(a.replicaId, b.replicaId);
       if (repCmp !== 0) return repCmp;
-      return a.opId.localeCompare(b.opId);
+      return compareLex(a.opId, b.opId);
     });
   }
 

@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, compareLex } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { compareHlcStamps, SyncConvergenceError, type HlcStamp } from "./incremental-ops.js";
@@ -88,7 +88,7 @@ export class CooperativeTopologyRouter {
       if (scoreDiff !== 0) return scoreDiff;
       const hlcCmp = compareHlcStamps(b.lastSeenHlc, a.lastSeenHlc);
       if (hlcCmp !== 0) return hlcCmp;
-      return a.replicaId.localeCompare(b.replicaId);
+      return compareLex(a.replicaId, b.replicaId);
     });
 
     this.currentGatewayId = (candidates[0] as TopologyPeerMetrics).replicaId;
@@ -150,7 +150,7 @@ export class CooperativeTopologyRouter {
         isMetered: p.isMetered,
         onExternalPower: p.onExternalPower
       }))
-      .sort((a, b) => a.replicaId.localeCompare(b.replicaId));
+      .sort((a, b) => compareLex(a.replicaId, b.replicaId));
 
     try {
       return ok(

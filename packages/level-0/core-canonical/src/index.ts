@@ -222,3 +222,20 @@ export function redactObject<T>(input: T, policyOrExtraKeys?: readonly string[] 
 
   return walk(input, 0) as T;
 }
+
+/**
+ * JSON.parse reviver that strips prototype-pollution keys (__proto__, constructor, prototype).
+ */
+export function safeJsonReviver(key: string, value: unknown): unknown {
+  if (FORBIDDEN_PROTO_KEYS.has(key)) return undefined;
+  return value;
+}
+
+/**
+ * Locale-independent deterministic lexicographic comparator (UTF-16 code units).
+ */
+export function compareLex(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}

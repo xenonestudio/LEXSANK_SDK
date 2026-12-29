@@ -1,8 +1,8 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
-import { digestHex } from "@lexsank/core-crypto";
+import { canonicalJson, safeJsonReviver } from "@lexsank/core-canonical";
+import { digestHex, timingSafeEqualHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import {
   compareHlcStamps,
@@ -65,18 +65,18 @@ export class ColdBootRecoveryOrchestrator {
       let digestMatches = false;
       try {
         const computed = await digestHex("SHA-256", snapshot.statePayloadCanonical);
-        digestMatches = computed === snapshot.stateDigestHex;
+        digestMatches = timingSafeEqualHex(computed, snapshot.stateDigestHex);
       } catch {
         digestMatches = false;
       }
 
       if (digestMatches) {
         try {
-          const parsed = JSON.parse(snapshot.statePayloadCanonical) as {
+          const parsed = JSON.parse(snapshot.statePayloadCanonical, safeJsonReviver) as {
             readonly entries: readonly string[];
           };
           for (const rawEntry of parsed.entries) {
-            const entry = JSON.parse(rawEntry) as SerializableCrdtEntry<T>;
+            const entry = JSON.parse(rawEntry, safeJsonReviver) as SerializableCrdtEntry<T>;
             stateMap.set(entry.key, entry);
           }
           restoredFromSnapshotId = snapshot.snapshotId;

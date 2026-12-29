@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, compareLex } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
@@ -83,7 +83,7 @@ export class EpidemicGossipEngine<T = unknown> {
   ): readonly string[] {
     const eligible = candidatePeerIds.filter((id) => id !== this.replicaId && !excludePeerIds.has(id));
     if (eligible.length <= this.config.fanout) {
-      return [...eligible].sort((a, b) => a.localeCompare(b));
+      return [...eligible].sort(compareLex);
     }
 
     const pool = [...eligible];

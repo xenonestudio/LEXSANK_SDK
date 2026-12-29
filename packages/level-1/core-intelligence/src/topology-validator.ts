@@ -142,7 +142,7 @@ export function validateWorkflowTopology(
   }
 
   for (const list of adjacency.values()) {
-    list.sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.edgeId.localeCompare(b.edgeId)));
+    list.sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.edgeId < b.edgeId ? -1 : a.edgeId > b.edgeId ? 1 : 0));
   }
 
   for (const [nodeId, spec] of Object.entries(graph.nodes)) {

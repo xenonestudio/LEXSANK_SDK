@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, safeJsonReviver } from "@lexsank/core-canonical";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 import { SchemaValidationError } from "./errors.js";
@@ -43,7 +43,7 @@ export function deserializeContract<T>(
 ): Result<ContractEnvelope<T>, SchemaValidationError> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(rawJson);
+    parsed = JSON.parse(rawJson, safeJsonReviver);
   } catch {
     return err(
       new SchemaValidationError("SCHEMA_DESERIALIZATION_FAILED", "Invalid JSON contract envelope", {

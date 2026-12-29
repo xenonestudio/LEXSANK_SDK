@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson } from "@lexsank/core-canonical";
+import { canonicalJson, safeJsonReviver } from "@lexsank/core-canonical";
 import { LruTtlCache, timingSafeEqualBytes, type HmacKeyDescriptor } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import type { ClockProvider } from "@lexsank/core-time";
@@ -104,9 +104,6 @@ function prepareJsonValue(val: unknown): unknown {
   }
   return val;
 }
-
-const safeJsonReviver = (k: string, v: unknown): unknown =>
-  k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v;
 
 export function createCanonicalJsonCodec<T = unknown>(): DeterministicCodec<T> {
   return {

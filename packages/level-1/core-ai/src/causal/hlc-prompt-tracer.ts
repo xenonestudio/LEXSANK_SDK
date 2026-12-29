@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
-import { canonicalJson, redactObject } from "@lexsank/core-canonical";
+import { canonicalJson, compareLex, redactObject } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { BoundedHlcClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
@@ -140,7 +140,7 @@ export class CausalPromptDag {
     );
     items.sort((a, b) => {
       const cmp = compareHlcStamps(a.hlc, b.hlc);
-      return cmp !== 0 ? cmp : a.nodeCid.localeCompare(b.nodeCid);
+      return cmp !== 0 ? cmp : compareLex(a.nodeCid, b.nodeCid);
     });
     return items;
   }
