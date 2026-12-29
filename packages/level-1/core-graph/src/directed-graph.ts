@@ -124,12 +124,13 @@ export class DirectedGraph<TNode = unknown, TEdge = string> {
 
     const queue: NodeId[] = sortedNodeIds.filter((id) => (inDegree.get(id) ?? 0) === 0);
     const order: NodeId[] = [];
+    let head = 0;
 
-    while (queue.length > 0) {
+    while (head < queue.length) {
       if (options?.signal?.aborted) {
         return err(new GraphError("ABORTED", "Topological sort aborted", 499));
       }
-      const current = queue.shift();
+      const current = queue[head++];
       if (current === undefined) break;
       order.push(current);
 
@@ -169,12 +170,13 @@ export class DirectedGraph<TNode = unknown, TEdge = string> {
     const queue: Array<{ id: NodeId; depth: number }> = [{ id: rootId, depth: 0 }];
     let edgesTraversed = 0;
     let maxDepthReached = 0;
+    let head = 0;
 
-    while (queue.length > 0) {
+    while (head < queue.length) {
       if (options?.signal?.aborted) {
         return err(new GraphError("ABORTED", "Lineage trace aborted", 499));
       }
-      const item = queue.shift();
+      const item = queue[head++];
       if (!item) break;
       if (item.depth > limits.maxDepth) {
         return err(new GraphError("LIMIT_EXCEEDED", `Lineage exceeded maxDepth (${limits.maxDepth})`, 413));

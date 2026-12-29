@@ -19,8 +19,10 @@ interface ThrottleWaiter {
 
 export class BackpressureController<T = unknown> {
   private readonly policy: BackpressurePolicy;
-  private readonly buffer: T[] = [];
-  private readonly throttleQueue: ThrottleWaiter[] = [];
+  private buffer: T[] = [];
+  private bufferHead = 0;
+  private throttleQueue: ThrottleWaiter[] = [];
+  private throttleHead = 0;
   private saturated = false;
 
   public constructor(policy: BackpressurePolicy) {
@@ -28,7 +30,7 @@ export class BackpressureController<T = unknown> {
   }
 
   public get size(): number {
-    return this.buffer.length;
+    return this.buffer.length - this.bufferHead;
   }
 
   public get isSaturated(): boolean {
@@ -37,21 +39,50 @@ export class BackpressureController<T = unknown> {
 
   public getPressure(): number {
     if (this.policy.maxCapacity <= 0) return 1;
-    return Math.min(1, Math.max(0, this.buffer.length / this.policy.maxCapacity));
+    return Math.min(1, Math.max(0, this.size / this.policy.maxCapacity));
+  }
+
+  private compactBuffer(): void {
+    if (this.bufferHead > 0 && (this.bufferHead === this.buffer.length || (this.bufferHead >= 64 && this.bufferHead * 2 >= this.buffer.length))) {
+      this.buffer = this.bufferHead === this.buffer.length ? [] : this.buffer.slice(this.bufferHead);
+      this.bufferHead = 0;
+    }
+  }
+
+  private compactThrottle(): void {
+    if (this.throttleHead > 0 && (this.throttleHead === this.throttleQueue.length || (this.throttleHead >= 64 && this.throttleHead * 2 >= this.throttleQueue.length))) {
+      this.throttleQueue = this.throttleHead === this.throttleQueue.length ? [] : this.throttleQueue.slice(this.throttleHead);
+      this.throttleHead = 0;
+    }
+  }
+
+  private shiftBuffer(): T | undefined {
+    if (this.bufferHead >= this.buffer.length) return undefined;
+    const item = this.buffer[this.bufferHead++];
+    this.compactBuffer();
+    return item;
+  }
+
+  private shiftThrottle(): ThrottleWaiter | undefined {
+    if (this.throttleHead >= this.throttleQueue.length) return undefined;
+    const waiter = this.throttleQueue[this.throttleHead++];
+    this.compactThrottle();
+    return waiter;
   }
 
   private updateHysteresis(): void {
-    if (!this.saturated && this.buffer.length >= this.policy.highWatermark) {
+    const len = this.size;
+    if (!this.saturated && len >= this.policy.highWatermark) {
       this.saturated = true;
-    } else if (this.saturated && this.buffer.length <= this.policy.lowWatermark) {
+    } else if (this.saturated && len <= this.policy.lowWatermark) {
       this.saturated = false;
       this.releaseThrottled();
     }
   }
 
   private releaseThrottled(): void {
-    while (!this.saturated && this.buffer.length < this.policy.maxCapacity && this.throttleQueue.length > 0) {
-      const waiter = this.throttleQueue.shift();
+    while (!this.saturated && this.size < this.policy.maxCapacity && this.throttleHead < this.throttleQueue.length) {
+      const waiter = this.shiftThrottle();
       if (!waiter) break;
       waiter.cleanup();
       if (waiter.signal?.aborted) {
@@ -65,7 +96,8 @@ export class BackpressureController<T = unknown> {
   public tryEnqueue(item: T): Result<BackpressureEnqueueResult<T>, ResilienceRuntimeError> {
     this.updateHysteresis();
 
-    if (this.buffer.length >= this.policy.highWatermark || this.buffer.length >= this.policy.maxCapacity || this.saturated) {
+    const len = this.size;
+    if (len >= this.policy.highWatermark || len >= this.policy.maxCapacity || this.saturated) {
       this.saturated = true;
       if (this.policy.strategy === "REJECT_FAST" || this.policy.strategy === "THROTTLE_PRODUCER") {
         return err(
@@ -74,7 +106,7 @@ export class BackpressureController<T = unknown> {
       }
 
       if (this.policy.strategy === "DROP_OLDEST") {
-        const dropped = this.buffer.shift();
+        const dropped = this.shiftBuffer();
         this.buffer.push(item);
         this.updateHysteresis();
         const res: BackpressureEnqueueResult<T> = dropped !== undefined
@@ -116,7 +148,7 @@ export class BackpressureController<T = unknown> {
       );
     }
 
-    if (this.policy.strategy === "THROTTLE_PRODUCER" && (this.saturated || this.buffer.length >= this.policy.highWatermark)) {
+    if (this.policy.strategy === "THROTTLE_PRODUCER" && (this.saturated || this.size >= this.policy.highWatermark)) {
       this.saturated = true;
       const waitRes = await this.waitForLowWatermark(context.signal);
       if (!waitRes.ok) return waitRes;
@@ -133,7 +165,7 @@ export class BackpressureController<T = unknown> {
       let waiterRef: ThrottleWaiter | undefined;
       const onAbort = (): void => {
         if (waiterRef) {
-          const idx = this.throttleQueue.indexOf(waiterRef);
+          const idx = this.throttleQueue.indexOf(waiterRef, this.throttleHead);
           if (idx >= 0) this.throttleQueue.splice(idx, 1);
         }
         cleanup();
@@ -150,12 +182,12 @@ export class BackpressureController<T = unknown> {
   }
 
   public dequeue(): T | undefined {
-    const item = this.buffer.shift();
+    const item = this.shiftBuffer();
     this.updateHysteresis();
     return item;
   }
 
   public snapshot(): readonly T[] {
-    return this.buffer.slice();
+    return this.buffer.slice(this.bufferHead);
   }
 }

@@ -120,31 +120,32 @@ export class ObservabilityEventRouter {
   public async drain(): Promise<Result<number, ObservabilityError>> {
     let delivered = 0;
     while (this.queue.length > 0) {
-      const item = this.queue.shift();
-      if (!item) break;
-      const { ctx, event } = item;
+      const batch = this.queue.splice(0, this.queue.length);
+      for (const item of batch) {
+        const { ctx, event } = item;
 
-      for (const sub of this.subscriptions) {
-        if (sub.tenantId !== undefined && sub.tenantId !== ctx.tenantId) continue;
-        if (!matchesPattern(sub.topicPattern, event.type, ".")) continue;
-        try {
-          await sub.handler(event);
-        } catch {
-          this.subscriberErrorCount += 1;
-        }
-      }
-
-      if (this.sink) {
-        try {
-          const sinkRes = await this.sink.emit(ctx, event as unknown as Record<string, unknown>);
-          if (!sinkRes.ok) {
+        for (const sub of this.subscriptions) {
+          if (sub.tenantId !== undefined && sub.tenantId !== ctx.tenantId) continue;
+          if (!matchesPattern(sub.topicPattern, event.type, ".")) continue;
+          try {
+            await sub.handler(event);
+          } catch {
             this.subscriberErrorCount += 1;
           }
-        } catch {
-          this.subscriberErrorCount += 1;
         }
+
+        if (this.sink) {
+          try {
+            const sinkRes = await this.sink.emit(ctx, event as unknown as Record<string, unknown>);
+            if (!sinkRes.ok) {
+              this.subscriberErrorCount += 1;
+            }
+          } catch {
+            this.subscriberErrorCount += 1;
+          }
+        }
+        delivered += 1;
       }
-      delivered += 1;
     }
     return ok(delivered);
   }

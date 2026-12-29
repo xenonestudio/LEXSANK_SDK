@@ -41,26 +41,74 @@ export class DeterministicJobQueue {
     }
     this.items.push(job);
     this.seenIds.add(job.jobId);
-    this.items.sort(compareJobsDeterministic);
+    this.siftUp(this.items.length - 1);
     return ok(undefined);
   }
 
   public dequeue(): ScheduledJobRecord | undefined {
-    const item = this.items.shift();
-    if (item) {
-      this.seenIds.delete(item.jobId);
+    const n = this.items.length;
+    if (n === 0) return undefined;
+    const top = this.items[0]!;
+    const last = this.items.pop()!;
+    if (n > 1) {
+      this.items[0] = last;
+      this.siftDown(0);
     }
-    return item;
+    this.seenIds.delete(top.jobId);
+    return top;
   }
 
   public remove(jobId: string): boolean {
     if (!this.seenIds.has(jobId)) return false;
     const idx = this.items.findIndex((j) => j.jobId === jobId);
-    if (idx >= 0) {
-      this.items.splice(idx, 1);
-      this.seenIds.delete(jobId);
-      return true;
+    if (idx < 0) return false;
+    const lastIdx = this.items.length - 1;
+    const last = this.items.pop()!;
+    this.seenIds.delete(jobId);
+    if (idx < lastIdx) {
+      this.items[idx] = last;
+      const movedUp = this.siftUp(idx);
+      if (movedUp === idx) {
+        this.siftDown(idx);
+      }
     }
-    return false;
+    return true;
+  }
+
+  private siftUp(startIdx: number): number {
+    let idx = startIdx;
+    while (idx > 0) {
+      const parentIdx = (idx - 1) >> 1;
+      if (compareJobsDeterministic(this.items[idx]!, this.items[parentIdx]!) < 0) {
+        const tmp = this.items[idx]!;
+        this.items[idx] = this.items[parentIdx]!;
+        this.items[parentIdx] = tmp;
+        idx = parentIdx;
+      } else {
+        break;
+      }
+    }
+    return idx;
+  }
+
+  private siftDown(startIdx: number): void {
+    let idx = startIdx;
+    const n = this.items.length;
+    while (true) {
+      const left = (idx << 1) + 1;
+      const right = left + 1;
+      let smallest = idx;
+      if (left < n && compareJobsDeterministic(this.items[left]!, this.items[smallest]!) < 0) {
+        smallest = left;
+      }
+      if (right < n && compareJobsDeterministic(this.items[right]!, this.items[smallest]!) < 0) {
+        smallest = right;
+      }
+      if (smallest === idx) break;
+      const tmp = this.items[idx]!;
+      this.items[idx] = this.items[smallest]!;
+      this.items[smallest] = tmp;
+      idx = smallest;
+    }
   }
 }
