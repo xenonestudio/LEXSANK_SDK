@@ -185,3 +185,8 @@
 - **Especificación archivada:** `docs/specs/core-transport-2026-12-29.md`.
 - **Implementación aditiva (`packages/level-1/core-transport`):** Sin romper módulos existentes. Añadidos `ports.ts` (`ProtocolId`, `ChannelError`, `TransportAdapter`), `router.ts` (`TransportRouter` aislado por tenant con `PatternIndex` anti-ReDoS), `crypto-channel.ts` (`EncryptedChannel` `AES-256-GCM`, IV 96b, AAD binding, anti-replay `LruTtlCache` y `zeroize()` al cerrar) y `transport-engine.ts` (`MultiProtocolTransportEngine` con fallback y reintentos vía Nivel 0).
 - **Verificación:** `build:v020`, `typecheck`, `audit:arch` (`39` paquetes, `violations=0`), `verify-transport-extensions.mjs` (**2/2 passed**) y `verify-p2p-transport.mjs` (**5/5 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-coordination` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-coordination-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-coordination`):** Cero deps externas, cero `node:*`. Incluye `CoordinationError`, contratos (`Lease`, `DistributedLockProvider`, `LeaderElector`, `ConsensusProposal`, `ConsensusTransport`), `InMemoryLockProvider` (fencing tokens `bigint` monotónicos, expiración determinista y cota `maxLocks`), `TermLeaderElector` (`FOLLOWER`/`CANDIDATE`/`LEADER`, `observeTerm` step-down) y `LightweightConsensus` (quórum mayoría simple, deduplicación por `voterId`, `payloadDigestHex` SHA-256 canónico).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`40` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-coordination.mjs` (**3/3 passed**).
