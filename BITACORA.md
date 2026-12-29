@@ -215,3 +215,8 @@
 - **Especificación archivada:** `docs/specs/core-store-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-store`):** Cero deps externas, cero `node:*`. Incluye `StoreError`, `DEFAULT_STORE_BOUNDS` (`maxRecordBytes: 1 MiB`, `maxBatchOps: 500`, `maxQueryLimit: 1000`, `walFlushIntervalMs: 100`, `queryTimeoutMs: 2000`) e `InMemoryCoreStore` (OCC `version`, `etag` SHA-256 vía `@lexsank/core-crypto`, WAL append-only, Outbox, índices secundarios deterministas y rollback atómico).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`44` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-store.mjs` (**1/1 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-stream` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-stream-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-stream`):** Cero deps externas, cero `node:*`. Incluye `StreamError`, `DEFAULT_STREAM_BOUNDS` (`defaultHighWaterMark: 256`, `defaultLowWaterMark: 64`, `maxSubscribers: 64`, `maxChunkBytes: 256 KiB`, `flushTimeoutMs: 1000`), operadores perezosos (`createChunkStream`, `mapStream`, `filterStream`, `batchStream`, `takeStream`) y `StreamMulticast` con aislamiento de errores y límite de suscriptores.
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`45` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-stream.mjs` (**2/2 passed**).
