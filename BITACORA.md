@@ -200,3 +200,8 @@
 - **Especificación archivada:** `docs/specs/core-policy-v2-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-policy`):** Cero deps externas, cero `node:*`. Incluye `PolicyError`, `DEFAULT_POLICY_SANDBOX` (`maxDepth: 32`, `maxNodes: 2048`, `maxSteps: 10000`, `maxRulesEvaluated: 500`, `timeoutMs: 50`), `validateExprSafety` (anti-`__proto__`), `compilePolicy` (ordenamiento canónico + SHA-256 `digestHex` vía `@lexsank/core-crypto`) y `evaluatePolicy` (concreta y simbólica parcial con `unknownPaths`/`residualCondition`, `deny-overrides`/`allow-overrides`/`first-applicable` y `obligations`).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`42` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-policy.mjs` (**2/2 passed**).
+
+## 2026-12-29 — Ampliación aditiva de `@lexsank/core-crypto` (Nivel 0, v0.2.0)
+- **Especificación archivada:** `docs/specs/core-crypto-2026-12-29.md`.
+- **Implementación aditiva (`packages/level-0/core-crypto/src/symmetric-kdf.ts`):** Cero deps externas, puro WebCrypto. Añadidos `DEFAULT_CRYPTO_BOUNDS` (`maxPayloadBytes: 10 MiB`, `maxKdfMemoryKiB: 64 MiB`, `maxKdfIterations: 10`, `timeoutMs: 500`), `CryptoOperationContext`, `hashBounded`, `encryptAesGcm`/`decryptAesGcm` (con `AAD` opcional, IV 96b y `zeroizeBytes` en `finally`) y `deriveHkdfSha256`.
+- **Verificación:** `build:v020`, `typecheck`, `audit:arch` (`42` paquetes, `violations=0`) y `verify-crypto-extensions.mjs` (**3/3 passed**).

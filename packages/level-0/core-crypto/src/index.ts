@@ -439,3 +439,5 @@ export function zeroizeBytes(buffer: Uint8Array): void {
     buffer[i] = 0;
   }
 }
+
+export * from "./symmetric-kdf.js";
