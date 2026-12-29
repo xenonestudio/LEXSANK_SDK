@@ -190,3 +190,8 @@
 - **Especificación archivada:** `docs/specs/core-coordination-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-coordination`):** Cero deps externas, cero `node:*`. Incluye `CoordinationError`, contratos (`Lease`, `DistributedLockProvider`, `LeaderElector`, `ConsensusProposal`, `ConsensusTransport`), `InMemoryLockProvider` (fencing tokens `bigint` monotónicos, expiración determinista y cota `maxLocks`), `TermLeaderElector` (`FOLLOWER`/`CANDIDATE`/`LEADER`, `observeTerm` step-down) y `LightweightConsensus` (quórum mayoría simple, deduplicación por `voterId`, `payloadDigestHex` SHA-256 canónico).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`40` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-coordination.mjs` (**3/3 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-graph` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-graph-v2-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-graph`):** Cero deps externas, cero `node:*`. Incluye `GraphError`, `DEFAULT_GRAPH_BOUNDS` (`maxDepth: 64`, `maxNodes: 10000`, `maxEdges: 50000`, `timeoutMs: 200`), y `DirectedGraph` (`topologicalSort` Kahn con detección de ciclos, `traceLineage` upstream/downstream acotado con `ClockProvider` y `AbortSignal`, y `serialize` con `canonicalJson` + SHA-256 `digestHex`).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`41` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-graph.mjs` (**2/2 passed**).

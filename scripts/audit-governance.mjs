@@ -44,7 +44,8 @@ const level1Dirs = [
   "packages/level-1/core-schema",
   "packages/level-1/core-access",
   "packages/level-1/core-transformation",
-  "packages/level-1/core-coordination"
+  "packages/level-1/core-coordination",
+  "packages/level-1/core-graph"
 ];
 
 const adapterDirs = [
