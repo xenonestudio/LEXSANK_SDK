@@ -170,3 +170,8 @@
 - **Especificaciones archivadas:** `docs/specs/core-schema-plan-2026-12-29.md` y `docs/specs/core-schema-arch-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-schema`):** Cero deps externas, cero `node:*`. Incluye `SchemaValidationError`, `validateSchema` (`string`, `number`, `boolean`, `null`, `literal`, `array`, `object` con `reject|strip|passthrough`, `union` discriminada, `nullable`, guardas anti-`__proto__`, anti-ciclos `WeakSet` y cotas anti-DoS), `serializeContract`/`deserializeContract` canónicos y `SchemaRegistry` (`checkSchemaCompatibility` + evolución BFS encadenada).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`37` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-schema.mjs` (**3/3 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-access` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-access-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-access`):** Cero deps externas, cero `node:*`. Incluye `AccessError`, `assertTenantIsolation` (anti-spoofing cross-tenant), `evaluateAllConditions` (ABAC puro sin `eval`), `AccessDecisionCache` (`LruTtlCache` + `canonicalJson` por tenant/epoch/versión), `emitAccessAudit` (`redactObject` + SHA-256 `payloadHashHex`) y `RealTimePolicyEngine` (`deny-overrides`, `fail-closed`, `matchesPattern` anti-ReDoS y expiración vía `ClockProvider`).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`38` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-access.mjs` (**2/2 passed**).

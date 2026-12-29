@@ -41,7 +41,8 @@ const level1Dirs = [
   "packages/level-1/core-scheduler",
   "packages/level-1/core-config",
   "packages/level-1/core-worker",
-  "packages/level-1/core-schema"
+  "packages/level-1/core-schema",
+  "packages/level-1/core-access"
 ];
 
 const adapterDirs = [
