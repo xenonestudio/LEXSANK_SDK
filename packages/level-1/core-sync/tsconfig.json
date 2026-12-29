@@ -9,6 +9,7 @@
     { "path": "../../level-0/core-canonical" },
     { "path": "../../level-0/core-crypto" },
     { "path": "../../level-0/core-kernel" },
+    { "path": "../../level-0/core-resilience" },
     { "path": "../../level-0/core-time" }
   ],
   "include": ["src/**/*.ts"]

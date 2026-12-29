@@ -140,3 +140,8 @@
 - **Especificación archivada:** `docs/specs/core-observability-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-observability`):** Cero dependencias externas y cero módulos `node:*`. Incluye `W3CContextPropagator` (`traceparent`/`tracestate`), `CausalTracer`/`ActiveSpan` con `BoundedHlcClock`, `CausalMetricsEngine` (`Counter`/`Gauge`/`Histogram` con límite de cardinalidad), `ObservabilityEventRouter` (`createEventEnvelope`, `redactObject`, `matchesPattern`, contrapresión y aislamiento de fallos) y puertos `SpanExporterPort`, `MetricsSinkPort`, `EventSinkPort`.
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`33` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-observability.mjs` (**4/4 passed**).
+
+## 2026-12-29 — Ampliación de contratos, consenso y race-guard en `@lexsank/core-sync` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-sync-2026-12-29.md`.
+- **Implementación aditiva (`packages/level-1/core-sync`):** Sin romper los 16 módulos existentes. Añadidos `errors.ts` (`SyncError`), `contracts.ts` (`VersionVector`, `SyncMutation`, `SyncAck`, `SyncConflict`, `SnapshotRecord`), `ports.ts` (`StateLogPort`, `SyncMutationTransportPort`, `LeasePort`, `SnapshotPort`), `version-vector.ts` (anti-prototype pollution), `conflict-resolver.ts` (`LWW_HLC`, `EXPLICIT_REJECT`, `MERGE_REDUCER`), `race-guard.ts` (`FencingTokenGuard`, `checkExpectedRevision`, `MutationDeduplicator`, `verifyMutationPayloadHash`) y `sync-engine.ts` (`SyncEngine` con `BoundedHlcClock` y reintentos vía `@lexsank/core-resilience`).
+- **Verificación:** `build:v020`, `typecheck`, `audit:arch` (`33` paquetes, `violations=0`), `verify-sync-contracts.mjs` y `verify-nexus-v020.mjs` en verde.

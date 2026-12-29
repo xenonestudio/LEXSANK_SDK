@@ -17,3 +17,23 @@ export * from "./transport-bus.js";
 export * from "./reconnect-orchestrator.js";
 export * from "./partition-healer.js";
 export * from "./hybrid-ondemand-sync.js";
+export * from "./errors.js";
+export type {
+  VersionVector,
+  CausalRelation as VersionVectorRelation,
+  SyncMutation,
+  SyncDeltaBatch as SyncMutationBatch,
+  SyncAck,
+  SyncConflict,
+  SnapshotRecord
+} from "./contracts.js";
+export type {
+  StateLogPort,
+  SyncTransportPort as SyncMutationTransportPort,
+  LeasePort,
+  SnapshotPort
+} from "./ports.js";
+export * from "./version-vector.js";
+export * from "./conflict-resolver.js";
+export * from "./race-guard.js";
+export * from "./sync-engine.js";
