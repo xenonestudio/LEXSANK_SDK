@@ -16,6 +16,12 @@
       "path": "../../level-0/core-kernel"
     },
     {
+      "path": "../../level-0/core-patterns"
+    },
+    {
+      "path": "../../level-0/core-resilience"
+    },
+    {
       "path": "../../level-0/core-time"
     }
   ],
