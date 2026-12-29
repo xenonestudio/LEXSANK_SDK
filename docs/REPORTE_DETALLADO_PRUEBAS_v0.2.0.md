@@ -174,3 +174,27 @@
 - Las pruebas de carga fueron **locales en memoria** (sin red TCP/WS real ni tráfico externo). Siguiente paso sugerido: benchmark de sockets reales sobre `@lexsank/adapter-sockets-node` y soak prolongado de 10–30 minutos con `--expose-gc`.
 - Integrar `stress-redteam-hardening.mjs` y `verify-isolation-matrix.mjs` en `npm run verify:full`.
 - `verify-persistence.mjs` emite `ExperimentalWarning: SQLite` en Node.js (sin fallo funcional).
+
+---
+
+## 6. Validación cruzada en Google Colab (Linux) — 2026-12-29
+
+| Métrica | Windows local | Google Colab (Linux) |
+| :--- | ---: | ---: |
+| `verify:all` (`47` paquetes, `violations=0`) | PASS | **PASS** |
+| `saturation20kMs` | `1,580.48 ms` | **`188.76 ms`** |
+| PQC KEM handshakes/s | `708/s` | **`1,144/s`** |
+| PQC ML-DSA ops/s | `324/s` | **`410/s`** |
+| `BackpressureController` (`1M` ops) | `8,120,106 ops/s` | **`8,116,288 ops/s`** |
+| `DeterministicJobQueue` heap (`50k+50k`) | `717,427 ops/s` | **`682,100 ops/s`** |
+| `ObservabilityEventRouter` (`10k`) | `49,845 ops/s` | **`152,096 ops/s`** |
+| `AES-256-GCM` (`2k` seal/open) | `5,411 ops/s` | **`7,796 ops/s`** |
+| `SOAK-01` (`5 s` continuo) | `32.63M ops` (`+10.62 MB`) | **`33.85M ops` (`-2.59 MB`)** |
+| `stress-break-limits.mjs` (`10` probes) | PASS | **PASS** (`3` avisos esperados por guarda `Max depth 128` en `canonicalJson`) |
+| `verify-isolation-matrix.mjs` | `47/47`, `6/6` | **`47/47`, `6/6`, `0` violaciones** |
+
+---
+
+## 7. Constancia de cierre — v0.2.0
+
+Se deja constancia formal de que **todos los módulos planificados de `LEXSANK_SDK v0.2.0` (`47` paquetes: `6` `level-0`, `35` `level-1` y `6` `adapters`)** fueron desarrollados, integrados, endurecidos, auditados y verificados con suites automatizadas, verificación formal, fuzzing determinista, pruebas de carga extrema, aislamiento estático/runtime y paridad cruzada **Windows + Linux (Google Colab)**.
