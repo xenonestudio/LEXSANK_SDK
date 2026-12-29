@@ -35,7 +35,8 @@ const level1Dirs = [
   "packages/level-1/core-security",
   "packages/level-1/core-memory",
   "packages/level-1/core-intelligence",
-  "packages/level-1/core-ai"
+  "packages/level-1/core-ai",
+  "packages/level-1/core-resilience-runtime"
 ];
 
 const adapterDirs = [

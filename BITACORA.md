@@ -1,5 +1,5 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
-<!-- Creado: 2026-12-15 | Editado: 2026-12-28 -->
+<!-- Creado: 2026-12-15 | Editado: 2026-12-29 -->
 
 # BITÁCORA — LEXSANK_SDK
 
@@ -130,3 +130,8 @@
 - **Esquema y contrato (`policy-audit-emitter.ts`):** Ampliado `PolicyDecisionAuditRecord` con `eventType`, `contextDigestHex`, `policyMode`, `cacheHit`, `evaluationDurationUs`, `obligations`, `traceId`, `spanId` y `recordDigestHex`. Añadida interfaz retrocompatible `PolicyDecisionAuditOptions` y conservado `metadata.executionMode` en el sink.
 - **Seguridad y causalidad:** Normalización de `roles` (deduplicados y ordenados) antes de `canonicalJson` + `digestHex("SHA-256", ...)` para evitar fuga de PII/contexto en claro; sellado canónico `recordDigestHex` y congelación profunda (`Object.freeze`) en `obligations` y `parameters`; propagación W3C (`traceId`/`spanId`) al `SecurityAuditSink`.
 - **Verificación:** `build` y `typecheck` de `@lexsank/core-security` en 0 errores; `scripts/tests/verify-nexus-v020.mjs` **10/10 passed** (incluyendo invariancia de digest, cero fuga de PII y orden causal `HlcStamp`).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-resilience-runtime` (v0.2.0)
+- **Especificaciones archivadas:** `docs/specs/core-resilience-v0.2.0.md` y `docs/specs/core-resilience-runtime-matrix.md`.
+- **Implementación (`packages/level-1/core-resilience-runtime`):** Separación estricta respetando `@lexsank/core-resilience` (Nivel 0) sin cambios. Añadidos `CircuitBreakerEngine`, `FlowController` (bulkhead por tenant, prioridad e idempotencia en `FlowPermit`), `BackpressureController` (histéresis + 4 estrategias), `RetryOrchestrator` (presupuesto por tenant/global, idempotencia y `computeBackoffMs`/`abortableSleep` de Nivel 0), `RateLimiter` (`TOKEN_BUCKET` y `SLIDING_WINDOW` con claves `canonicalJson`) y `ResiliencePipeline`.
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`32` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-resilience-runtime.mjs` cubriendo `CB-01..07`, `FC-01..06`, `BP-01..06`, `RO-01..06`, `RL-01..06` y pipeline E2E (**7/7 passed**).
