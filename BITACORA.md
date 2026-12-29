@@ -155,3 +155,8 @@
 - **Especificación archivada:** `docs/specs/core-scheduler-2026-12-29.md`.
 - **Implementación (`packages/level-1/core-scheduler`):** Cero deps externas, cero `node:*`. Incluye `SchedulerError`, contratos `JobStorePort`/`RetryPolicy`/`ScheduledJobRecord`, máquina de estados (`state-machine.ts`), `DeterministicJobQueue` (`priority desc, runAtMs asc, sequence asc, jobId asc`), `planNextRetry` (reutilizando `computeBackoffMs` de Nivel 0), `InMemoryJobStore` (CAS + idempotencia por tenant) y `DeterministicScheduler` (`schedule`, `tick`, `claimNext`, `complete`, `fail`, `recoverExpiredLeases`, `cancel`).
 - **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`34` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-scheduler.mjs` (**3/3 passed**).
+
+## 2026-12-29 — Nuevo paquete Nivel 1 `@lexsank/core-config` (v0.2.0)
+- **Especificación archivada:** `docs/specs/core-config-2026-12-29.md`.
+- **Implementación (`packages/level-1/core-config`):** Cero deps externas, cero `node:*`. Incluye `ConfigError`/`ConfigSchema`/`ResolvedConfig`, `resolveEnvironment`, `mergeConfigLayers` (precedencia determinista + bloqueo anti-prototype pollution), `validateAndCoerceConfig` (coerción explícita + `deepFreeze`), `redactConfig` (`secret: true` + `PatternIndex` + `redactObject`) y `loadConfig` (`ClockProvider`, `AbortSignal`, `digestHex` SHA-256 canónico).
+- **Gobernanza y pruebas:** Registrado en `scripts/audit-governance.mjs` (`35` paquetes, `violations=0`), `package.json` (`build:v020`, `verify:all`) y suite `scripts/tests/verify-config.mjs` (**3/3 passed**).
