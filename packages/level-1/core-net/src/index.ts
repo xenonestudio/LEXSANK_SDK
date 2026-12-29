@@ -7,6 +7,23 @@ import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
 export type NetProtocol = "http1" | "http2" | "ws" | "tcp" | "quic";
 
+/**
+ * Shared transport-safety URL validator: requires https://, or http:// loopback when explicitly allowed.
+ */
+export function isAllowedHttpsOrLocalUrl(urlStr: string, allowInsecureLocalhost = false): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol === "https:") return true;
+    return (
+      allowInsecureLocalhost &&
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export class NetError extends KernelError {
   public constructor(
     code: "NET_ABORTED" | "NET_RATE_LIMITED" | "NET_HOST_COOLDOWN" | "NET_MUX_FULL" | "NET_NO_PROTOCOL",

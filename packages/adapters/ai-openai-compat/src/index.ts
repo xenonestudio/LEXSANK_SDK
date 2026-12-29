@@ -13,6 +13,7 @@ import { assertActiveContext, err, ok, type ExecutionContext, type Result } from
 import {
   computeDeterministicJitterBackoff,
   HostPacingGuard,
+  isAllowedHttpsOrLocalUrl,
   type HostPacingPolicy
 } from "@lexsank/core-net";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
@@ -51,16 +52,6 @@ const DEFAULT_PACING: HostPacingPolicy = {
   banCooldownMs: 5_000
 };
 
-function isAllowedBaseUrl(urlStr: string): boolean {
-  try {
-    const u = new URL(urlStr);
-    if (u.protocol === "https:") return true;
-    return u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost");
-  } catch {
-    return false;
-  }
-}
-
 export class OpenAiCompatModelAdapter implements ModelProviderPort {
   public readonly descriptors: readonly ModelDescriptor[];
   private readonly baseUrl: string;
@@ -74,7 +65,7 @@ export class OpenAiCompatModelAdapter implements ModelProviderPort {
 
   public constructor(options: OpenAiCompatOptions) {
     const base = options.baseUrl.replace(/\/+$/, "");
-    if (!isAllowedBaseUrl(base)) {
+    if (!isAllowedHttpsOrLocalUrl(base, true)) {
       throw new Error("OpenAI-compat baseUrl must use https:// or local 127.0.0.1/localhost");
     }
     this.baseUrl = base;

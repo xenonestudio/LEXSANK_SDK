@@ -69,8 +69,13 @@ function evalNode(
   switch (node.kind) {
     case "literal":
       return ok(node.value);
-    case "ident":
-      return ok(lookupIdent(scope, node.path));
+    case "ident": {
+      const val = lookupIdent(scope, node.path);
+      if (typeof val === "number" && !Number.isFinite(val)) {
+        return err(new EvalError("INVALID_OPERAND", "Non-finite numeric value in context"));
+      }
+      return ok(val);
+    }
     case "unary": {
       const v = evalNode(node.operand, scope, state);
       if (!v.ok) return v;

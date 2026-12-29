@@ -103,7 +103,7 @@ await check("CC-03", "HITL-Quorum", "Critical action blocked with 1 operator, al
 });
 
 // CC-04: Generate live traceability matrix docs/TRAZABILIDAD_PRUEBAS_v0.3.0.md
-await check("CC-04", "Traceability", "Generate 53-package traceability matrix Markdown", async () => {
+await check("CC-04", "Traceability", "Generate live SDK package traceability matrix Markdown", async () => {
   const layers = ["level-0", "level-1", "adapters"];
   const rows = [];
   for (const layer of layers) {

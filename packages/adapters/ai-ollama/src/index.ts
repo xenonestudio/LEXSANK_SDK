@@ -10,7 +10,7 @@ import {
 } from "@lexsank/core-ai";
 import { canonicalJson, safeJsonReviver } from "@lexsank/core-canonical";
 import { assertActiveContext, err, ok, type ExecutionContext, type Result } from "@lexsank/core-kernel";
-import { HostPacingGuard, type HostPacingPolicy } from "@lexsank/core-net";
+import { HostPacingGuard, isAllowedHttpsOrLocalUrl, type HostPacingPolicy } from "@lexsank/core-net";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
 export interface OllamaFetchResponse {
@@ -54,16 +54,6 @@ const DEFAULT_PACING: HostPacingPolicy = {
   banCooldownMs: 2_000
 };
 
-function isAllowedOllamaUrl(urlStr: string): boolean {
-  try {
-    const parsed = new URL(urlStr);
-    if (parsed.protocol === "https:") return true;
-    return parsed.protocol === "http:" && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost");
-  } catch {
-    return false;
-  }
-}
-
 export class OllamaModelAdapter implements ModelProviderPort {
   public readonly descriptors: readonly ModelDescriptor[];
   private readonly baseUrl: string;
@@ -75,7 +65,7 @@ export class OllamaModelAdapter implements ModelProviderPort {
 
   public constructor(options: OllamaAdapterOptions = {}) {
     const base = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
-    if (!isAllowedOllamaUrl(base)) {
+    if (!isAllowedHttpsOrLocalUrl(base, true)) {
       throw new Error("Ollama baseUrl must use https:// or local 127.0.0.1/localhost");
     }
     this.baseUrl = base;

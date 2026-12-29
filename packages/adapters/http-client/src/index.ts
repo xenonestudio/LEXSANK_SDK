@@ -13,6 +13,7 @@ import {
 import {
   computeDeterministicJitterBackoff,
   HostPacingGuard,
+  isAllowedHttpsOrLocalUrl,
   type HostPacingPolicy
 } from "@lexsank/core-net";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
@@ -67,20 +68,6 @@ const DEFAULT_PACING: HostPacingPolicy = {
   banCooldownMs: 3_000
 };
 
-function isAllowedUrl(urlStr: string, allowInsecureLocalhost: boolean): boolean {
-  try {
-    const u = new URL(urlStr);
-    if (u.protocol === "https:") return true;
-    return (
-      allowInsecureLocalhost &&
-      u.protocol === "http:" &&
-      (u.hostname === "127.0.0.1" || u.hostname === "localhost")
-    );
-  } catch {
-    return false;
-  }
-}
-
 export class ResilientHttpClient {
   private readonly allowInsecureLocalhost: boolean;
   private readonly defaultTimeoutMs: number;
@@ -103,7 +90,7 @@ export class ResilientHttpClient {
     if (!active.ok) {
       return err(new HttpClientError(ctx.signal?.aborted ? "HTTP_ABORTED" : "HTTP_ERROR", active.error.message, active.error.statusCode));
     }
-    if (!isAllowedUrl(spec.url, this.allowInsecureLocalhost)) {
+    if (!isAllowedHttpsOrLocalUrl(spec.url, this.allowInsecureLocalhost)) {
       return err(new HttpClientError("HTTP_INSECURE_URL", "Only https:// URLs are allowed", 400));
     }
 

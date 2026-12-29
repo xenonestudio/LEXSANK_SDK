@@ -28,9 +28,10 @@ function runStep(name, cmd, args) {
   return new Promise((resolve) => {
     const t0 = performance.now();
     const startedAt = new Date().toISOString();
-    const child = spawn(cmd, args, {
+    const useCmd = process.platform === "win32" && cmd === "npm";
+    const child = spawn(useCmd ? "cmd.exe" : cmd, useCmd ? ["/c", "npm", ...args] : args, {
       cwd: ROOT,
-      shell: process.platform === "win32",
+      shell: false,
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";

@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
-import { redactObject } from "@lexsank/core-canonical";
+import { canonicalJson, redactObject } from "@lexsank/core-canonical";
 import type { ExecutionContext, Result } from "@lexsank/core-kernel";
 
 export interface TestContextOverrides {
@@ -44,7 +44,7 @@ export function createAbortableContext(
 export function unwrapOk<T, E>(res: Result<T, E>, label = "Expected ok Result"): T {
   if (!res.ok) {
     const safeErr = redactObject(res.error);
-    throw new Error(`${label}, received err: ${JSON.stringify(safeErr)}`);
+    throw new Error(`${label}, received err: ${canonicalJson(safeErr)}`);
   }
   return res.value;
 }

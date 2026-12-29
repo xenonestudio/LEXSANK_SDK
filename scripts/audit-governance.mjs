@@ -7,61 +7,19 @@ import path from "node:path";
 const rootDir = process.cwd();
 const rootPkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
 
-const level0Dirs = [
-  "packages/level-0/core-canonical",
-  "packages/level-0/core-time",
-  "packages/level-0/core-kernel",
-  "packages/level-0/core-crypto",
-  "packages/level-0/core-patterns",
-  "packages/level-0/core-resilience"
-];
+function discoverLayerDirs(layer) {
+  const base = path.join(rootDir, "packages", layer);
+  if (!fs.existsSync(base)) return [];
+  return fs
+    .readdirSync(base, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .map((d) => `packages/${layer}/${d.name}`);
+}
 
-const level1Dirs = [
-  "packages/level-1/core-auth",
-  "packages/level-1/core-rbac",
-  "packages/level-1/core-profile",
-  "packages/level-1/core-currency",
-  "packages/level-1/core-relations",
-  "packages/level-1/core-address",
-  "packages/level-1/core-telemetry",
-  "packages/level-1/core-notifications",
-  "packages/level-1/core-layout",
-  "packages/level-1/core-identity-media",
-  "packages/level-1/core-face-mapping",
-  "packages/level-1/core-transport",
-  "packages/level-1/core-p2p",
-  "packages/level-1/core-audit",
-  "packages/level-1/core-sync",
-  "packages/level-1/core-security",
-  "packages/level-1/core-memory",
-  "packages/level-1/core-intelligence",
-  "packages/level-1/core-ai",
-  "packages/level-1/core-resilience-runtime",
-  "packages/level-1/core-observability",
-  "packages/level-1/core-scheduler",
-  "packages/level-1/core-config",
-  "packages/level-1/core-worker",
-  "packages/level-1/core-schema",
-  "packages/level-1/core-access",
-  "packages/level-1/core-transformation",
-  "packages/level-1/core-coordination",
-  "packages/level-1/core-graph",
-  "packages/level-1/core-policy",
-  "packages/level-1/core-eval",
-  "packages/level-1/core-store",
-  "packages/level-1/core-stream",
-  "packages/level-1/core-hardware",
-  "packages/level-1/core-opt"
-];
-
-const adapterDirs = [
-  "packages/adapters/persistence",
-  "packages/adapters/sockets-web",
-  "packages/adapters/sockets-node",
-  "packages/adapters/app-shell",
-  "packages/adapters/pqc-node",
-  "packages/adapters/custody-adaptive"
-];
+const level0Dirs = discoverLayerDirs("level-0");
+const level1Dirs = discoverLayerDirs("level-1");
+const adapterDirs = discoverLayerDirs("adapters");
 
 const allowedLevel0Names = new Set([
   "@lexsank/core-canonical",

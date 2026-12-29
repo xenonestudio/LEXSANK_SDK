@@ -61,14 +61,18 @@ await probe("BREAK-01", "canonicalJson & redactObject nesting depth (500, 2000, 
       const s = canonicalJson(obj);
       summary[`canonical_${d}`] = `len=${s.length}`;
     } catch (e) {
-      summary[`canonical_${d}`] = `THREW:${e.name}`;
-      recordDefect(
-        `D-CAN-C${d}`,
-        d <= 2000 ? "HIGH" : "MEDIUM",
-        "core-canonical",
-        `canonicalJson lacks maxDepth guard at depth ${d}`,
-        `${e.name}: ${e.message}`
-      );
+      if (e && e.name === "CanonicalError" && e.code === "MAX_DEPTH_EXCEEDED") {
+        summary[`canonical_${d}`] = "GUARD:MAX_DEPTH_EXCEEDED";
+      } else {
+        summary[`canonical_${d}`] = `THREW:${e.name}`;
+        recordDefect(
+          `D-CAN-C${d}`,
+          d <= 2000 ? "HIGH" : "MEDIUM",
+          "core-canonical",
+          `canonicalJson unexpected throw at depth ${d}`,
+          `${e.name}: ${e.message}`
+        );
+      }
     }
   }
   return summary;

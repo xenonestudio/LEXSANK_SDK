@@ -90,6 +90,9 @@ function tokenize(source: string): Result<readonly Token[], EvalError> {
         if (!isAlnum) break;
         id += c;
         i++;
+        if (id.length > 128) {
+          return err(new EvalError("BUDGET_EXCEEDED", "Identifier length exceeds maximum (128 chars)"));
+        }
       }
       tokens.push({ type: "ident", value: id });
       continue;

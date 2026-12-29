@@ -3,7 +3,7 @@
 
 import { canonicalJson, redactObject } from "@lexsank/core-canonical";
 import { assertActiveContext, type ExecutionContext } from "@lexsank/core-kernel";
-import { HostPacingGuard, type HostPacingPolicy } from "@lexsank/core-net";
+import { HostPacingGuard, isAllowedHttpsOrLocalUrl, type HostPacingPolicy } from "@lexsank/core-net";
 import type {
   OtlpExportPayload,
   TelemetryDispatchResult,
@@ -43,23 +43,6 @@ const DEFAULT_PACING: HostPacingPolicy = {
   banCooldownMs: 5_000
 };
 
-function isAllowedEndpoint(urlStr: string, allowInsecureLocalhost: boolean): boolean {
-  try {
-    const parsed = new URL(urlStr);
-    if (parsed.protocol === "https:") return true;
-    if (
-      allowInsecureLocalhost &&
-      parsed.protocol === "http:" &&
-      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
-    ) {
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
 export class OtlpHttpTransportAdapter implements TelemetryTransportPort {
   private readonly endpointUrl: string;
   private readonly host: string;
@@ -69,7 +52,7 @@ export class OtlpHttpTransportAdapter implements TelemetryTransportPort {
   private readonly fetchImpl: FetchLike;
 
   public constructor(options: OtlpHttpAdapterOptions) {
-    if (!isAllowedEndpoint(options.endpointUrl, options.allowInsecureLocalhost ?? false)) {
+    if (!isAllowedHttpsOrLocalUrl(options.endpointUrl, options.allowInsecureLocalhost ?? false)) {
       throw new Error("OTLP endpoint must use https:// (or http://127.0.0.1 when explicitly allowed)");
     }
     this.endpointUrl = options.endpointUrl;
