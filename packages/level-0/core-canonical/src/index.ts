@@ -26,12 +26,23 @@ const SENSITIVE_TOKENS: readonly string[] = [
   "phone",
   "ssn",
   "creditcard",
-  "cardnumber"
+  "cardnumber",
+  "cvv",
+  "cvc",
+  "iban",
+  "passport",
+  "patientid",
+  "patient_id",
+  "mrn",
+  "studentid",
+  "student_id"
 ];
+
+const EXACT_SENSITIVE_KEYS: ReadonlySet<string> = new Set(["pan", "pin"]);
 
 function isSensitiveKey(key: string, extraSet?: ReadonlySet<string>): boolean {
   const lower = key.toLowerCase();
-  if (extraSet?.has(lower)) return true;
+  if (extraSet?.has(lower) || EXACT_SENSITIVE_KEYS.has(lower)) return true;
   for (const tok of SENSITIVE_TOKENS) {
     if (lower === tok || lower.includes(tok)) return true;
   }
