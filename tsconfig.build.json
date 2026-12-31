@@ -188,6 +188,9 @@
       "path": "./packages/adapters/custody-adaptive"
     },
     {
+      "path": "./packages/adapters/gnmi"
+    },
+    {
       "path": "./packages/adapters/gpu-webgpu"
     },
     {
@@ -201,6 +204,12 @@
     },
     {
       "path": "./packages/adapters/local-vlm"
+    },
+    {
+      "path": "./packages/adapters/mikrotik"
+    },
+    {
+      "path": "./packages/adapters/netflow"
     },
     {
       "path": "./packages/adapters/persistence"
@@ -225,6 +234,9 @@
     },
     {
       "path": "./packages/adapters/tinyasr"
+    },
+    {
+      "path": "./packages/adapters/ubiquiti"
     },
     {
       "path": "./packages/adapters/webhook-hmac"

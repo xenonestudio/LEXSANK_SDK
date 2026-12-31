@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true
+  },
+  "references": [
+    { "path": "../../level-0/core-canonical" },
+    { "path": "../../level-0/core-kernel" },
+    { "path": "../../level-0/core-time" },
+    { "path": "../../level-1/core-control-plane" }
+  ],
+  "include": ["src/**/*.ts"]
+}

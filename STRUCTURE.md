@@ -4,7 +4,7 @@
 # STRUCTURE — LEXSANK_SDK v0.3.1 (Live Index)
 
 - **Tags:** `v0.3.1` (actual), `v0.3.0`
-- **Total paquetes SDK:** 76
+- **Total paquetes SDK:** 80
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 69 componentes)
 
@@ -69,17 +69,20 @@
 - `@lexsank/core-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 
-## packages/adapters (19)
+## packages/adapters (23)
 - `@lexsank/adapter-ai-gemini@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-ollama@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-openai-compat@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/app-shell@0.2.0` — deps: `@lexsank/core-audit`, `@lexsank/core-kernel`, `@lexsank/core-telemetry`
 - `@lexsank/adapter-custody-adaptive@0.2.0` — deps: `@lexsank/adapter-pqc-node`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-gpu-webgpu@0.3.1` — deps: `@lexsank/core-gpu`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-gnmi@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-http-client@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-http-health@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-local-slm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-slm`, `@lexsank/core-time`
 - `@lexsank/adapter-local-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`, `@lexsank/core-vlm`
+- `@lexsank/adapter-mikrotik@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-netflow@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-persistence@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-telemetry`, `@lexsank/core-time`
 - `@lexsank/adapter-pqc-node@0.2.0` — deps: `@lexsank/core-auth`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-secrets-env@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -88,9 +91,10 @@
 - `@lexsank/adapter-storage-indexeddb@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-telemetry-otlp-http@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-telemetry`, `@lexsank/core-time`
 - `@lexsank/adapter-tinyasr@0.3.2` — deps: `@lexsank/core-asr`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-ubiquiti@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## scripts/tests (78)
+## scripts/tests (79)
 - `scripts/tests/bench-sockets-loopback-gc.mjs`
 - `scripts/tests/benchmark-v020.mjs`
 - `scripts/tests/break-it-v020.mjs`
@@ -168,6 +172,7 @@
 - `scripts/tests/verify-transport-extensions.mjs`
 - `scripts/tests/verify-v020.mjs`
 - `scripts/tests/verify-vlm.mjs`
+- `scripts/tests/verify-wave-a-net.mjs`
 - `scripts/tests/verify-worker.mjs`
 
 ## docs (12)

@@ -279,3 +279,11 @@
 - **Nuevo paquete Nivel 1 (`packages/level-1/core-mcp`):** Cero deps externas, cero `node:*`. Incluye `MCP_SCHEMA_VERSION = 1`, `createMcpError` redactado, `validateJsonAgainstSchema` (anti-prototype pollution), `ToolRegistry`/`ResourceRegistry`/`PromptRegistry` deterministas, `buildContextEnvelope` (prioridad + presupuesto + redacción) y `McpEngine`.
 - **Nuevo paquete Nivel 1 (`packages/level-1/core-ssh`):** Cero deps externas, cero `node:*`. Incluye `DEFAULT_SSH_ALGORITHMS` (sin SHA-1/CBC/compresión), `validateSshBanner`, `negotiateAlgorithms`, `validateOpenSshCertificate`, `SshChannelManager` (control de ventana/flujo) y `ForwardPolicyEngine` (`deny-overrides`, *fail-closed* con `matchesPattern` anti-ReDoS), más puertos IoC (`SshTransportPort`, `SshKeyProviderPort`, `SshHostKeyVerifierPort`).
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `76` referencias), `Governance Audit: 76 packages checked | violations=0`, `verify-mcp.mjs` (**3/3 PASS**) y `verify-ssh.mjs` (**3/3 PASS**).
+
+## 2026-12-31 — Fase 4 L2 (Oleada A Redes): `mikrotik`, `ubiquiti`, `netflow`, `gnmi` (v0.3.2, 80 paquetes SDK)
+- **Nuevos adaptadores Nivel 2 (`packages/adapters/*`):** Cero deps externas, cero acoplamiento entre hermanos L2.
+  - `@lexsank/adapter-mikrotik`: implementa `DeviceControlPort` (`core-control-plane`), guardrails de vendor/plataforma y parser pasivo `parseMndpPacket` (UDP 5678).
+  - `@lexsank/adapter-ubiquiti`: implementa `DeviceControlPort`, guardrails de vendor/plataforma y parser pasivo `parseUbntDiscoveryPacket` (UDP 10001).
+  - `@lexsank/adapter-netflow` (`t555`): `NetFlowTemplateCache` (TTL 30m, allowlist de exportadores, normalización de flujos por `samplingRate`).
+  - `@lexsank/adapter-gnmi` (`t556`): `GnmiTelemetryProcessor` (`normalizeYangPath`, deduplicación `ON_CHANGE`, tasas monotónicas `ratePerSec`).
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `80` referencias), `Governance Audit: 80 packages checked | violations=0`, `verify-wave-a-net.mjs` (**4/4 PASS**).
