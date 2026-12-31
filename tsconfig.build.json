@@ -29,6 +29,9 @@
       "path": "./packages/level-1/core-ai"
     },
     {
+      "path": "./packages/level-1/core-asr"
+    },
+    {
       "path": "./packages/level-1/core-audit"
     },
     {
