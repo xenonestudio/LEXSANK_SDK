@@ -137,6 +137,9 @@
       "path": "./packages/level-1/core-signatures"
     },
     {
+      "path": "./packages/level-1/core-slm"
+    },
+    {
       "path": "./packages/level-1/core-store"
     },
     {
@@ -156,6 +159,9 @@
     },
     {
       "path": "./packages/level-1/core-transport"
+    },
+    {
+      "path": "./packages/level-1/core-vlm"
     },
     {
       "path": "./packages/level-1/core-worker"

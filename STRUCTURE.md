@@ -4,7 +4,7 @@
 # STRUCTURE — LEXSANK_SDK v0.3.1 (Live Index)
 
 - **Tags:** `v0.3.1` (actual), `v0.3.0`
-- **Total paquetes SDK:** 69
+- **Total paquetes SDK:** 71
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 69 componentes)
 
@@ -16,7 +16,7 @@
 - `@lexsank/core-resilience@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-time@0.2.0` — deps: _none_
 
-## packages/level-1 (47)
+## packages/level-1 (49)
 - `@lexsank/core-access@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-address@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-ai@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
@@ -56,6 +56,7 @@
 - `@lexsank/core-schema@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-security@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-signatures@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-slm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-store@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-stream@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-sync@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
@@ -63,6 +64,7 @@
 - `@lexsank/core-testing@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-transformation@0.2.0` — deps: _none_
 - `@lexsank/core-transport@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
+- `@lexsank/core-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 
 ## packages/adapters (16)
@@ -83,7 +85,7 @@
 - `@lexsank/adapter-telemetry-otlp-http@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-telemetry`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## scripts/tests (71)
+## scripts/tests (73)
 - `scripts/tests/bench-sockets-loopback-gc.mjs`
 - `scripts/tests/benchmark-v020.mjs`
 - `scripts/tests/break-it-v020.mjs`
@@ -145,6 +147,7 @@
 - `scripts/tests/verify-scheduler.mjs`
 - `scripts/tests/verify-schema.mjs`
 - `scripts/tests/verify-signatures.mjs`
+- `scripts/tests/verify-slm.mjs`
 - `scripts/tests/verify-store.mjs`
 - `scripts/tests/verify-stream.mjs`
 - `scripts/tests/verify-sync-contracts.mjs`
@@ -154,6 +157,7 @@
 - `scripts/tests/verify-transformation.mjs`
 - `scripts/tests/verify-transport-extensions.mjs`
 - `scripts/tests/verify-v020.mjs`
+- `scripts/tests/verify-vlm.mjs`
 - `scripts/tests/verify-worker.mjs`
 
 ## docs (12)
