@@ -3,7 +3,7 @@
 
 # Matriz de Trazabilidad de Pruebas — LEXSANK_SDK v0.3.0
 
-**Total de paquetes trazados:** 63  
+**Total de paquetes trazados:** 67  
 **Gate de CI:** `.github/workflows/ci-slsa.yml` → `npm run verify:full` + `npm audit` + `npm run sbom`  
 **Aviso:** Evidencia técnica de soporte para `ISO/IEC 25010`, `ISO/IEC 29119`, `SOC 2` e `ISO/IEC 27001`. No sustituye auditoría externa acreditada.
 
@@ -21,6 +21,7 @@
 | `@lexsank/core-audit` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-auth` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-config` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/core-control-plane` | `level-1` | `0.3.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-coordination` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-currency` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-eval` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
@@ -30,6 +31,7 @@
 | `@lexsank/core-graph` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-hardware` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-i18n` | `level-1` | `0.3.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/core-identity` | `level-1` | `0.3.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-identity-media` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-intelligence` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-layout` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
@@ -40,6 +42,7 @@
 | `@lexsank/core-opt` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-p2p` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-policy` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/core-policy-invariant` | `level-1` | `0.3.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-profile` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-rbac` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-relations` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
@@ -48,6 +51,7 @@
 | `@lexsank/core-scheduler` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-schema` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-security` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
+| `@lexsank/core-signatures` | `level-1` | `0.3.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-store` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-stream` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |
 | `@lexsank/core-sync` | `level-1` | `0.2.0` | `verify:full` + `verify-isolation-matrix.mjs` |

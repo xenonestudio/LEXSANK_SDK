@@ -1,15 +1,15 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
-<!-- Creado: 2026-12-16 | Editado: 2026-12-29 -->
+<!-- Creado: 2026-12-16 | Editado: 2026-12-30 -->
 
-# LEXSANK_SDK (`v0.3.1`)
+# LEXSANK_SDK (`v0.3.1` · `HEAD` 67 paquetes SDK)
 
 **SDK Multiplataforma Modular de Grado Industrial** para arquitectura de dominio pura, persistencia transaccional multi-motor, transporte multiplexado P2P/sockets, seguridad defensiva, observabilidad, conectividad de IA resiliente y sistema de diseño reactivo/cinemático (Web & Android).
 
-- **Tags publicados:** `v0.3.1` (actual), `v0.3.0`
-- **Paquetes del SDK:** **`63` paquetes aislados** (`6` `level-0` + `41` `level-1` + `16` `adapters`)
+- **Tags publicados:** `v0.3.1`, `v0.3.0` (`HEAD` incluye +4 paquetes Nivel 1 posteriores a `v0.3.1`)
+- **Paquetes del SDK:** **`67` paquetes aislados** (`6` `level-0` + `45` `level-1` + `16` `adapters`) + `6` paquetes de Design System
 - **Vulnerabilidades (`npm audit`):** `0`
-- **Aislamiento verificado:** `staticViolations=0 | standalone=63/63 | combos=6/6`
-- **SBOM CycloneDX:** `69` componentes (`.antigravity/sbom.cdx.json`)
+- **Aislamiento verificado:** `staticViolations=0 | standalone=67/67 | combos=6/6`
+- **SBOM CycloneDX:** `73` componentes (`.antigravity/sbom.cdx.json`)
 
 ---
 
@@ -20,7 +20,7 @@
 ```mermaid
 flowchart TD
     L2["Nivel 2 — Adaptadores y Puentes (packages/adapters/* — 16 paquetes)\npersistence | sockets-web | sockets-node | app-shell | pqc-node | custody-adaptive\ngpu-webgpu | telemetry-otlp-http | storage-indexeddb | ai-gemini | ai-ollama\nai-openai-compat | http-health | webhook-hmac | http-client | secrets-env"]
-    L1["Nivel 1 — Dominios Puros (packages/level-1/* — 41 paquetes)\n0 deps externas | 0 imports node:* | sin acoplamiento horizontal"]
+    L1["Nivel 1 — Dominios Puros (packages/level-1/* — 45 paquetes)\n0 deps externas | 0 imports node:* | sin acoplamiento horizontal"]
     L0["Nivel 0 — Núcleo Fundacional (packages/level-0/* — 6 paquetes)\ncore-canonical | core-time | core-kernel | core-crypto | core-patterns | core-resilience"]
 
     L2 --> L1
@@ -37,7 +37,7 @@ flowchart TD
 
 ---
 
-## Catálogo de Paquetes (`63` paquetes)
+## Catálogo de Paquetes (`67` paquetes SDK)
 
 ### Nivel 0 — Núcleo Fundacional (`6` paquetes)
 | Paquete | Responsabilidad |
@@ -49,8 +49,8 @@ flowchart TD
 | `@lexsank/core-patterns` | `matchesPattern` y `PatternIndex<T>` memoizados (anti-ReDoS) con comodines `*` y `**`. |
 | `@lexsank/core-resilience` | `computeBackoffMs`, `abortableSleep`, `InMemoryIdempotencyStore`, `OutboxRelay`, `SlidingWindowRateLimiter`. |
 
-### Nivel 1 — Dominios Puros (`41` paquetes)
-- **Identidad, acceso y seguridad (10):** `core-auth`, `core-rbac`, `core-access`, `core-policy`, `core-security`, `core-audit`, `core-safety` (`v0.3.0`: `assertSafetyBudget`, `SafetyGuardrailEngine`, `SafetyKillSwitch`), `core-profile`, `core-identity-media`, `core-face-mapping`.
+### Nivel 1 — Dominios Puros (`45` paquetes)
+- **Identidad, acceso y seguridad (14):** `core-auth`, `core-rbac`, `core-access`, `core-policy`, `core-policy-invariant`, `core-control-plane`, `core-security`, `core-audit`, `core-safety` (`v0.3.0`: `assertSafetyBudget`, `SafetyGuardrailEngine`, `SafetyKillSwitch`), `core-identity`, `core-signatures`, `core-profile`, `core-identity-media`, `core-face-mapping`.
 - **Datos, esquemas, config e i18n (10):** `core-schema`, `core-transformation`, `core-store`, `core-memory`, `core-relations`, `core-config`, `core-currency`, `core-address`, `core-i18n` (`v0.3.0`), `core-feature-flags` (`v0.3.0`).
 - **Sincronización, transporte, red y grafos (6):** `core-sync`, `core-transport`, `core-net` (`v0.3.0`: `computeDeterministicJitterBackoff`, `HostPacingGuard`, `NetProtocolMultiplexer`), `core-p2p`, `core-coordination`, `core-graph`.
 - **Ejecución, resiliencia, observabilidad y testing (8):** `core-resilience-runtime` (`BackpressureController` con compactación amortizada), `core-scheduler` (`DeterministicJobQueue` con binary min-heap), `core-worker`, `core-observability` (`ObservabilityEventRouter` por lotes), `core-telemetry`, `core-stream`, `core-notifications`, `core-testing` (`v0.3.0`: `SeededPrng`, `TestSuiteRunner`, `runPropertyCheck`).
@@ -78,7 +78,7 @@ flowchart TD
 # Instalar dependencias y enlazar workspaces
 npm install --ignore-scripts
 
-# Compilar los 63 paquetes (tsc -b incremental)
+# Compilar los 67 paquetes (tsc -b incremental)
 npm run build:v020
 
 # Typecheck global
@@ -87,7 +87,7 @@ npm run typecheck
 # Suites funcionales + invariantes formales + fuzzing
 npm run verify:all
 
-# Pipeline completo de CI (funcional + estrés + ruptura + aislamiento 63/63 + industrial + HA + compliance + KAT/PoR + ASVS)
+# Pipeline completo de CI (funcional + estrés + ruptura + aislamiento 67/67 + industrial + HA + compliance + KAT/PoR + ASVS)
 npm run verify:full
 
 # Ejecución unificada + soak continuo en intervalos aleatorios + reporte .md (5 min por defecto)
@@ -98,7 +98,7 @@ npm run verify:report
 # Benchmark real TCP/WS en loopback (127.0.0.1) con --expose-gc
 npm run bench:sockets:gc
 
-# Generar SBOM CycloneDX (69 componentes)
+# Generar SBOM CycloneDX (73 componentes)
 npm run sbom
 ```
 
@@ -122,7 +122,7 @@ npm run sbom
 - [`BITACORA.md`](BITACORA.md) — historial técnico de decisiones, commits y releases.
 - [`README.txt`](README.txt) — manual operativo resumido en español.
 - [`docs/REPORTE_UNIFICADO_PRUEBAS_v0.3.0.md`](docs/REPORTE_UNIFICADO_PRUEBAS_v0.3.0.md) — traza temporal del soak continuo de 5 min (`2,985,676 ops`, `0` errores, heap `5.79 → 6.02 MB`).
-- [`docs/TRAZABILIDAD_PRUEBAS_v0.3.0.md`](docs/TRAZABILIDAD_PRUEBAS_v0.3.0.md) — trazabilidad paquete ↔ verificación (`63` paquetes).
+- [`docs/TRAZABILIDAD_PRUEBAS_v0.3.0.md`](docs/TRAZABILIDAD_PRUEBAS_v0.3.0.md) — trazabilidad paquete ↔ verificación (`67` paquetes).
 - [`docs/MAPA_ESTANDARES_Y_ALCANCE_v0.3.0.md`](docs/MAPA_ESTANDARES_Y_ALCANCE_v0.3.0.md) — evidencia técnica y alcance honesto frente a estándares (`ISO/IEC 25010/29119/27001/27701`, `SOC 2`, `PCI-DSS`, `HECVAT`, `CCSS/PoR`, `ISA/IEC 62443`, `FIPS 140-3`, `Common Criteria`).
 - [`tooling/benchmarks/LEXSANK_SDK_Colab_T4_Benchmark.ipynb`](tooling/benchmarks/LEXSANK_SDK_Colab_T4_Benchmark.ipynb) — notebook autocontenido para Google Colab (T4 GPU / Linux).
 
