@@ -191,6 +191,12 @@
       "path": "./packages/adapters/http-health"
     },
     {
+      "path": "./packages/adapters/local-slm"
+    },
+    {
+      "path": "./packages/adapters/local-vlm"
+    },
+    {
       "path": "./packages/adapters/persistence"
     },
     {
@@ -210,6 +216,9 @@
     },
     {
       "path": "./packages/adapters/telemetry-otlp-http"
+    },
+    {
+      "path": "./packages/adapters/tinyasr"
     },
     {
       "path": "./packages/adapters/webhook-hmac"

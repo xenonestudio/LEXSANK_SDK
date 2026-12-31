@@ -4,7 +4,7 @@
 # STRUCTURE — LEXSANK_SDK v0.3.1 (Live Index)
 
 - **Tags:** `v0.3.1` (actual), `v0.3.0`
-- **Total paquetes SDK:** 71
+- **Total paquetes SDK:** 74
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 69 componentes)
 
@@ -67,7 +67,7 @@
 - `@lexsank/core-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 
-## packages/adapters (16)
+## packages/adapters (19)
 - `@lexsank/adapter-ai-gemini@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-ollama@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-openai-compat@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
@@ -76,6 +76,8 @@
 - `@lexsank/adapter-gpu-webgpu@0.3.1` — deps: `@lexsank/core-gpu`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-http-client@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-http-health@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-local-slm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-slm`, `@lexsank/core-time`
+- `@lexsank/adapter-local-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`, `@lexsank/core-vlm`
 - `@lexsank/adapter-persistence@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-telemetry`, `@lexsank/core-time`
 - `@lexsank/adapter-pqc-node@0.2.0` — deps: `@lexsank/core-auth`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-secrets-env@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -83,9 +85,10 @@
 - `@lexsank/adapter-sockets-web@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`, `@lexsank/core-transport`
 - `@lexsank/adapter-storage-indexeddb@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-telemetry-otlp-http@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-telemetry`, `@lexsank/core-time`
+- `@lexsank/adapter-tinyasr@0.3.2` — deps: `@lexsank/core-asr`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## scripts/tests (73)
+## scripts/tests (76)
 - `scripts/tests/bench-sockets-loopback-gc.mjs`
 - `scripts/tests/benchmark-v020.mjs`
 - `scripts/tests/break-it-v020.mjs`
@@ -106,9 +109,12 @@
 - `scripts/tests/verify-adapter-gpu-webgpu.mjs`
 - `scripts/tests/verify-adapter-http-client.mjs`
 - `scripts/tests/verify-adapter-http-health.mjs`
+- `scripts/tests/verify-adapter-local-slm.mjs`
+- `scripts/tests/verify-adapter-local-vlm.mjs`
 - `scripts/tests/verify-adapter-secrets-env.mjs`
 - `scripts/tests/verify-adapter-storage-indexeddb.mjs`
 - `scripts/tests/verify-adapter-telemetry-otlp-http.mjs`
+- `scripts/tests/verify-adapter-tinyasr.mjs`
 - `scripts/tests/verify-adapter-webhook-hmac.mjs`
 - `scripts/tests/verify-ai-runtime.mjs`
 - `scripts/tests/verify-asr.mjs`
