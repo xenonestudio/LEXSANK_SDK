@@ -253,3 +253,8 @@
   - `@lexsank/adapter-http-client` (coalescing de `GET`, `Idempotency-Key`, pacing, jitter determinista).
   - `@lexsank/adapter-secrets-env` (leases en memoria con TTL y zeroizado automático).
 - **Verificación:** `npm audit: 0`, `build:v020` OK, `verify-isolation-matrix.mjs` (`staticViolations=0 | standalone=63/63 | combos=6/6`), SBOM `69` componentes.
+
+## 2026-12-31 — Fase 0 (`tsconfig.build.json`) + `@lexsank/core-hw-router` (v0.3.2, 68 paquetes SDK)
+- **Build optimizado (`tsconfig.build.json`):** Generado archivo raíz con `68` referencias topológicas (`6 level-0 + 46 level-1 + 16 adapters`) y script `"build:sdk": "tsc -b tsconfig.build.json"` en `package.json`.
+- **Nuevo paquete Nivel 1 (`packages/level-1/core-hw-router`):** Cero deps externas, cero `node:*`, `noUnusedLocals`/`noUnusedParameters`/`noImplicitOverride` activos. Incluye `errors.ts`, `types.ts`, puertos (`BackendProbePort`, `ThermalSensorPort`, `ExecutorPort`), `BackendRegistry` (deduplicación `sharedPoolId` para memoria unificada Apple M2), `HealthTracker` (circuit breaker `3` fallos/`60s`, backoff `15s→60s→300s`, probe `half_open` único), `computeBackendScore`/`rankCandidates`, `ThermalGovernor` (histéresis asimétrica, `minDwellMs=15s`, `skinTempC`, override `hardwareThrottling`), `planThermalMitigation`, `buildFallbackChain` y `DynamicBackendRouter`.
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores), `Governance Audit: 68 packages checked | violations=0`, `scripts/tests/verify-hw-router.mjs` (**6/6 grupos PASS**).

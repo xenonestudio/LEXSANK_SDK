@@ -1,0 +1,209 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/level-0/core-canonical"
+    },
+    {
+      "path": "./packages/level-0/core-crypto"
+    },
+    {
+      "path": "./packages/level-0/core-kernel"
+    },
+    {
+      "path": "./packages/level-0/core-patterns"
+    },
+    {
+      "path": "./packages/level-0/core-resilience"
+    },
+    {
+      "path": "./packages/level-0/core-time"
+    },
+    {
+      "path": "./packages/level-1/core-access"
+    },
+    {
+      "path": "./packages/level-1/core-address"
+    },
+    {
+      "path": "./packages/level-1/core-ai"
+    },
+    {
+      "path": "./packages/level-1/core-audit"
+    },
+    {
+      "path": "./packages/level-1/core-auth"
+    },
+    {
+      "path": "./packages/level-1/core-config"
+    },
+    {
+      "path": "./packages/level-1/core-control-plane"
+    },
+    {
+      "path": "./packages/level-1/core-coordination"
+    },
+    {
+      "path": "./packages/level-1/core-currency"
+    },
+    {
+      "path": "./packages/level-1/core-eval"
+    },
+    {
+      "path": "./packages/level-1/core-face-mapping"
+    },
+    {
+      "path": "./packages/level-1/core-feature-flags"
+    },
+    {
+      "path": "./packages/level-1/core-gpu"
+    },
+    {
+      "path": "./packages/level-1/core-graph"
+    },
+    {
+      "path": "./packages/level-1/core-hardware"
+    },
+    {
+      "path": "./packages/level-1/core-hw-router"
+    },
+    {
+      "path": "./packages/level-1/core-i18n"
+    },
+    {
+      "path": "./packages/level-1/core-identity"
+    },
+    {
+      "path": "./packages/level-1/core-identity-media"
+    },
+    {
+      "path": "./packages/level-1/core-intelligence"
+    },
+    {
+      "path": "./packages/level-1/core-layout"
+    },
+    {
+      "path": "./packages/level-1/core-memory"
+    },
+    {
+      "path": "./packages/level-1/core-net"
+    },
+    {
+      "path": "./packages/level-1/core-notifications"
+    },
+    {
+      "path": "./packages/level-1/core-observability"
+    },
+    {
+      "path": "./packages/level-1/core-opt"
+    },
+    {
+      "path": "./packages/level-1/core-p2p"
+    },
+    {
+      "path": "./packages/level-1/core-policy"
+    },
+    {
+      "path": "./packages/level-1/core-policy-invariant"
+    },
+    {
+      "path": "./packages/level-1/core-profile"
+    },
+    {
+      "path": "./packages/level-1/core-rbac"
+    },
+    {
+      "path": "./packages/level-1/core-relations"
+    },
+    {
+      "path": "./packages/level-1/core-resilience-runtime"
+    },
+    {
+      "path": "./packages/level-1/core-safety"
+    },
+    {
+      "path": "./packages/level-1/core-scheduler"
+    },
+    {
+      "path": "./packages/level-1/core-schema"
+    },
+    {
+      "path": "./packages/level-1/core-security"
+    },
+    {
+      "path": "./packages/level-1/core-signatures"
+    },
+    {
+      "path": "./packages/level-1/core-store"
+    },
+    {
+      "path": "./packages/level-1/core-stream"
+    },
+    {
+      "path": "./packages/level-1/core-sync"
+    },
+    {
+      "path": "./packages/level-1/core-telemetry"
+    },
+    {
+      "path": "./packages/level-1/core-testing"
+    },
+    {
+      "path": "./packages/level-1/core-transformation"
+    },
+    {
+      "path": "./packages/level-1/core-transport"
+    },
+    {
+      "path": "./packages/level-1/core-worker"
+    },
+    {
+      "path": "./packages/adapters/ai-gemini"
+    },
+    {
+      "path": "./packages/adapters/ai-ollama"
+    },
+    {
+      "path": "./packages/adapters/ai-openai-compat"
+    },
+    {
+      "path": "./packages/adapters/app-shell"
+    },
+    {
+      "path": "./packages/adapters/custody-adaptive"
+    },
+    {
+      "path": "./packages/adapters/gpu-webgpu"
+    },
+    {
+      "path": "./packages/adapters/http-client"
+    },
+    {
+      "path": "./packages/adapters/http-health"
+    },
+    {
+      "path": "./packages/adapters/persistence"
+    },
+    {
+      "path": "./packages/adapters/pqc-node"
+    },
+    {
+      "path": "./packages/adapters/secrets-env"
+    },
+    {
+      "path": "./packages/adapters/sockets-node"
+    },
+    {
+      "path": "./packages/adapters/sockets-web"
+    },
+    {
+      "path": "./packages/adapters/storage-indexeddb"
+    },
+    {
+      "path": "./packages/adapters/telemetry-otlp-http"
+    },
+    {
+      "path": "./packages/adapters/webhook-hmac"
+    }
+  ]
+}
