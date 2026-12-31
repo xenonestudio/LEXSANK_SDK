@@ -4,7 +4,7 @@
 # STRUCTURE — LEXSANK_SDK v0.3.1 (Live Index)
 
 - **Tags:** `v0.3.1` (actual), `v0.3.0`
-- **Total paquetes SDK:** 80
+- **Total paquetes SDK:** 84
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 69 componentes)
 
@@ -16,7 +16,7 @@
 - `@lexsank/core-resilience@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-time@0.2.0` — deps: _none_
 
-## packages/level-1 (51)
+## packages/level-1 (55)
 - `@lexsank/core-access@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-address@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-ai@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
@@ -27,9 +27,11 @@
 - `@lexsank/core-control-plane@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-coordination@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-currency@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-resilience`
+- `@lexsank/core-entities-characters@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-eval@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-face-mapping@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-feature-flags@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-global-state@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-gpu@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-graph@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-hardware@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -42,6 +44,7 @@
 - `@lexsank/core-mcp@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-memory@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-net@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-net-sync@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-notifications@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-observability@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-opt@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -68,6 +71,7 @@
 - `@lexsank/core-transport@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
+- `@lexsank/core-world-frames@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
 ## packages/adapters (23)
 - `@lexsank/adapter-ai-gemini@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
@@ -94,7 +98,7 @@
 - `@lexsank/adapter-ubiquiti@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## scripts/tests (79)
+## scripts/tests (80)
 - `scripts/tests/bench-sockets-loopback-gc.mjs`
 - `scripts/tests/benchmark-v020.mjs`
 - `scripts/tests/break-it-v020.mjs`
@@ -152,6 +156,7 @@
 - `scripts/tests/verify-p2p-transport.mjs`
 - `scripts/tests/verify-persistence-live.mjs`
 - `scripts/tests/verify-persistence.mjs`
+- `scripts/tests/verify-phase-5a.mjs`
 - `scripts/tests/verify-policy-invariant.mjs`
 - `scripts/tests/verify-policy.mjs`
 - `scripts/tests/verify-pqc.mjs`

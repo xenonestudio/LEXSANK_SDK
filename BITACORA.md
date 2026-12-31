@@ -287,3 +287,11 @@
   - `@lexsank/adapter-netflow` (`t555`): `NetFlowTemplateCache` (TTL 30m, allowlist de exportadores, normalización de flujos por `samplingRate`).
   - `@lexsank/adapter-gnmi` (`t556`): `GnmiTelemetryProcessor` (`normalizeYangPath`, deduplicación `ON_CHANGE`, tasas monotónicas `ratePerSec`).
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `80` referencias), `Governance Audit: 80 packages checked | violations=0`, `verify-wave-a-net.mjs` (**4/4 PASS**).
+
+## 2026-12-31 — Fase 5a L1 (Oleada C Cimientos): `world-frames`, `global-state`, `entities-characters`, `net-sync` (v0.3.2, 84 paquetes SDK)
+- **Nuevos paquetes Nivel 1 (`packages/level-1/*`):** Cero deps externas, cero `node:*`, `noUnusedLocals`/`noUnusedParameters`/`noImplicitOverride`.
+  - `@lexsank/core-world-frames`: `GENRE_FRAME_PROFILES` (`fps`/`mmorpg`/`isometric_2d`/`adventure`), `rebaseFloatingOrigin`, `CellStreamingScheduler` (histéresis `unloadRadius > loadRadius`) y puertos IoC.
+  - `@lexsank/core-global-state`: `SchemaMigrationRegistry` y `GlobalStateEngine` (OCC `expectedVersion`, idempotencia, HLC y ETag SHA-256 canónico).
+  - `@lexsank/core-entities-characters`: `evaluateAttributeFp` (punto fijo `FIXED_SCALE=10_000`), `RolePolicyEngine` (herencia acotada + `matchesPattern`) y `MultiscaleEntityManager` (DAG sin ciclos).
+  - `@lexsank/core-net-sync`: `FixedTickScheduler`, `SnapshotRingStore` (ring buffer con `digestHex` + `timingSafeEqualHex` + `zeroize`) y `computeCanonicalStateDigest`.
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `84` referencias), `Governance Audit: 84 packages checked | violations=0`, `verify-phase-5a.mjs` (**4/4 PASS**).

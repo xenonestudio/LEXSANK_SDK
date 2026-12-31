@@ -50,6 +50,9 @@
       "path": "./packages/level-1/core-currency"
     },
     {
+      "path": "./packages/level-1/core-entities-characters"
+    },
+    {
       "path": "./packages/level-1/core-eval"
     },
     {
@@ -57,6 +60,9 @@
     },
     {
       "path": "./packages/level-1/core-feature-flags"
+    },
+    {
+      "path": "./packages/level-1/core-global-state"
     },
     {
       "path": "./packages/level-1/core-gpu"
@@ -93,6 +99,9 @@
     },
     {
       "path": "./packages/level-1/core-net"
+    },
+    {
+      "path": "./packages/level-1/core-net-sync"
     },
     {
       "path": "./packages/level-1/core-notifications"
@@ -171,6 +180,9 @@
     },
     {
       "path": "./packages/level-1/core-worker"
+    },
+    {
+      "path": "./packages/level-1/core-world-frames"
     },
     {
       "path": "./packages/adapters/ai-gemini"
