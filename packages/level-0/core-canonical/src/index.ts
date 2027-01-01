@@ -250,3 +250,19 @@ export function compareLex(a: string, b: string): number {
   if (a > b) return 1;
   return 0;
 }
+
+/**
+ * Returns true if the property key is forbidden due to prototype pollution risk.
+ */
+export function isForbiddenKey(key: string): boolean {
+  return FORBIDDEN_PROTO_KEYS.has(key);
+}
+
+/**
+ * Returns true if the value is a non-null, non-array plain object record.
+ */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}

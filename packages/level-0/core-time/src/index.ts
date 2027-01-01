@@ -153,3 +153,14 @@ export class BoundedHlcClock {
     return { ok: true, value: { physicalMs: this.lastPhysicalMs, logical: this.logical, nodeId: this.nodeId } };
   }
 }
+
+/**
+ * Deterministic total-order comparator for HLC stamps (physicalMs, logical, nodeId).
+ */
+export function compareHlcStamps(a: HlcStamp, b: HlcStamp): number {
+  if (a.physicalMs !== b.physicalMs) return a.physicalMs - b.physicalMs;
+  if (a.logical !== b.logical) return a.logical - b.logical;
+  if (a.nodeId < b.nodeId) return -1;
+  if (a.nodeId > b.nodeId) return 1;
+  return 0;
+}
