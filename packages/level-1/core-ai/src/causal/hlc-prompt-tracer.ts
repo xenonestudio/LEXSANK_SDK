@@ -4,7 +4,8 @@
 import { canonicalJson, compareLex, redactObject } from "@lexsank/core-canonical";
 import { digestHex } from "@lexsank/core-crypto";
 import { err, ok, type Result } from "@lexsank/core-kernel";
-import { BoundedHlcClock, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
+import { BoundedHlcClock, compareHlcStamps, type ClockProvider, type HlcStamp } from "@lexsank/core-time";
+export { compareHlcStamps };
 
 export type CausalNodeKind =
   | "SYSTEM_DIRECTIVE"
@@ -41,12 +42,6 @@ export interface CausalTraceError {
     | "NON_CANONICAL_PAYLOAD";
   readonly message: string;
   readonly offendingCid?: string;
-}
-
-export function compareHlcStamps(a: HlcStamp, b: HlcStamp): number {
-  if (a.physicalMs !== b.physicalMs) return a.physicalMs - b.physicalMs;
-  if (a.logical !== b.logical) return a.logical - b.logical;
-  return a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0;
 }
 
 export class CausalPromptDag {

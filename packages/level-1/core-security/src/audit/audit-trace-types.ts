@@ -1,6 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
+export { compareHlcStamps } from "@lexsank/core-time";
 import type { HlcStamp } from "@lexsank/core-time";
 import type { TenantId } from "../tenant-partition.js";
 
@@ -27,8 +28,4 @@ export interface SignedSecurityAuditTrace extends UnsignedSecurityAuditTrace {
   readonly signatureHex: string;
 }
 
-export function compareHlcStamps(a: HlcStamp, b: HlcStamp): number {
-  if (a.physicalMs !== b.physicalMs) return a.physicalMs - b.physicalMs;
-  if (a.logical !== b.logical) return a.logical - b.logical;
-  return a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0;
-}
+

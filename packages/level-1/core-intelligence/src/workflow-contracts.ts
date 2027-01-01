@@ -2,6 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { KernelError } from "@lexsank/core-kernel";
+export { compareHlcStamps } from "@lexsank/core-time";
 import type { HlcStamp } from "@lexsank/core-time";
 
 export type WorkflowNodeKind =
@@ -118,12 +119,6 @@ export interface WorkflowBlackboardState {
   readonly history: readonly WorkflowStepRecord[];
   readonly lastHlc: HlcStamp;
   readonly stateDigestHex: string;
-}
-
-export function compareHlcStamps(a: HlcStamp, b: HlcStamp): number {
-  if (a.physicalMs !== b.physicalMs) return a.physicalMs - b.physicalMs;
-  if (a.logical !== b.logical) return a.logical - b.logical;
-  return a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0;
 }
 
 export class IntelligenceWorkflowError extends KernelError {
