@@ -342,3 +342,7 @@
 ## 2027-01-01 — Capa L3 (`LexSank Nexus`): `@lexsank/nexus-rpg-runtime` (v0.3.3, 100 referencias `tsc -b`)
 - **Nueva raíz de composición L3 (`packages/level-3/nexus-rpg-runtime`):** Compone `core-dialogue-narrative`, `core-quests-progression`, `core-loot-requirements`, `core-items-economy`, `core-events-achievements` y `core-entities-characters` con flujo E2E determinista (diálogo → misión → botín → transferencia `bigint` idempotente → logro → `outcomeDigestHex`).
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `100` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-nexus-rpg.mjs` (**PASS**).
+
+## 2027-01-01 — Release `v0.4.0`: `@lexsank/nexus-ai-edge-runtime` (4 raíces L3, 101 referencias `tsc -b`)
+- **Nueva raíz de composición L3 (`packages/level-3/nexus-ai-edge-runtime`):** Compone `core-asr`, `core-slm`, `core-vlm`, `core-hw-router` y `core-mcp` con gobernanza térmica adaptativa (`nominal`/`elevated`/`throttled`/`emergency`), redacción `redactObject` y `auditDigestHex` SHA-256.
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `101` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-nexus-ai-edge.mjs` (**PASS**).

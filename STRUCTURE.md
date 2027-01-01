@@ -1,9 +1,9 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
 <!-- Creado: 2026-12-15 | Editado: 2027-01-01 -->
 
-# STRUCTURE — LEXSANK_SDK v0.3.3 (Live Index)
+# STRUCTURE — LEXSANK_SDK v0.4.0 (Live Index)
 
-- **Tags:** `v0.3.3` (actual), `v0.3.2`, `v0.3.1`, `v0.3.0`
+- **Tags:** `v0.4.0` (actual), `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
 - **Total paquetes SDK:** 97
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 103 componentes)
@@ -111,7 +111,8 @@
 - `@lexsank/adapter-ubiquiti@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## packages/level-3 (3)
+## packages/level-3 (4)
+- `@lexsank/nexus-ai-edge-runtime@0.4.0` — deps: `@lexsank/core-asr`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-hw-router`, `@lexsank/core-kernel`, `@lexsank/core-mcp`, `@lexsank/core-slm`, `@lexsank/core-time`, `@lexsank/core-vlm`
 - `@lexsank/nexus-gpu-orchestrator@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-gpu`, `@lexsank/core-hw-router`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/nexus-rpg-runtime@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-dialogue-narrative`, `@lexsank/core-entities-characters`, `@lexsank/core-events-achievements`, `@lexsank/core-items-economy`, `@lexsank/core-kernel`, `@lexsank/core-loot-requirements`, `@lexsank/core-quests-progression`, `@lexsank/core-time`
 - `@lexsank/nexus-world-runtime@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-cinematics-camera`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-net-sync`, `@lexsank/core-telemetry-diagnostics`, `@lexsank/core-time`, `@lexsank/core-vehicles`, `@lexsank/core-weather-atmosphere`, `@lexsank/core-world-frames`
