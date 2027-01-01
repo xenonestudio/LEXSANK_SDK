@@ -1,0 +1,30 @@
+{
+  "name": "@lexsank/nexus-world-runtime",
+  "version": "0.3.3",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lexsank/core-canonical": "0.2.0",
+    "@lexsank/core-cinematics-camera": "0.3.2",
+    "@lexsank/core-crypto": "0.2.0",
+    "@lexsank/core-kernel": "0.2.0",
+    "@lexsank/core-net-sync": "0.3.2",
+    "@lexsank/core-telemetry-diagnostics": "0.3.2",
+    "@lexsank/core-time": "0.2.0",
+    "@lexsank/core-vehicles": "0.3.2",
+    "@lexsank/core-weather-atmosphere": "0.3.2",
+    "@lexsank/core-world-frames": "0.3.2"
+  }
+}

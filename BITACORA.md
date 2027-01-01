@@ -333,3 +333,8 @@
 - **Nueva raíz de composición L3 (`packages/level-3/nexus-gpu-orchestrator`):** Compone `@lexsank/core-gpu` + `@lexsank/core-hw-router` + `@lexsank/core-time` + `@lexsank/core-canonical` + `@lexsank/core-kernel` con adaptadores RT L2 inyectados.
 - **Capacidades:** failover entre backends (`vulkan` → `metal` → `cuda`), adaptación térmica (`nominal`/`elevated`/`throttled`/`emergency`), reserva/liberación determinista de VRAM HDR y telemetría redactada.
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `98` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-nexus-l3.mjs` (**PASS**).
+
+## 2027-01-01 — Capa L3 (`LexSank Nexus`): `@lexsank/nexus-world-runtime` (v0.3.3)
+- **Nueva raíz de composición L3 (`packages/level-3/nexus-world-runtime`):** Compone `core-world-frames`, `core-net-sync`, `core-weather-atmosphere`, `core-vehicles`, `core-cinematics-camera` y `core-telemetry-diagnostics` con bucle determinista de paso fijo, selección LOD, digest SHA-256 canónico y telemetría redactada.
+- **Workspaces:** `npm install --no-audit --no-fund` sincronizó los `15` enlaces de workspace nuevos en `package-lock.json`.
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `99` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-nexus-world.mjs` (**PASS**).

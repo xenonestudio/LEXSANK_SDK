@@ -294,6 +294,9 @@
     },
     {
       "path": "./packages/level-3/nexus-gpu-orchestrator"
+    },
+    {
+      "path": "./packages/level-3/nexus-world-runtime"
     }
   ]
 }

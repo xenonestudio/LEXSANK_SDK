@@ -1,0 +1,24 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true
+  },
+  "references": [
+    { "path": "../../level-0/core-canonical" },
+    { "path": "../../level-0/core-crypto" },
+    { "path": "../../level-0/core-kernel" },
+    { "path": "../../level-0/core-time" },
+    { "path": "../../level-1/core-cinematics-camera" },
+    { "path": "../../level-1/core-net-sync" },
+    { "path": "../../level-1/core-telemetry-diagnostics" },
+    { "path": "../../level-1/core-vehicles" },
+    { "path": "../../level-1/core-weather-atmosphere" },
+    { "path": "../../level-1/core-world-frames" }
+  ],
+  "include": ["src/**/*.ts"]
+}
