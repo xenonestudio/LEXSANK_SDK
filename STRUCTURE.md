@@ -1,9 +1,9 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
 <!-- Creado: 2026-12-15 | Editado: 2027-01-01 -->
 
-# STRUCTURE — LEXSANK_SDK v0.3.2 (Live Index)
+# STRUCTURE — LEXSANK_SDK v0.3.3 (Live Index)
 
-- **Tags:** `v0.3.1` (último tag publicado), `v0.3.0`
+- **Tags:** `v0.3.3` (actual), `v0.3.2`, `v0.3.1`, `v0.3.0`
 - **Total paquetes SDK:** 97
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 103 componentes)
