@@ -328,3 +328,8 @@
   - `@lexsank/adapter-gpu-metal`: memoria unificada y degradación automática bajo `isThermalThrottled` (`maxBounces <= 1`, `samplesPerPixel = 1`).
   - `@lexsank/adapter-gpu-cuda`: puente OptiX (`GAS`/`IAS`, `optixLaunch`, `optixDenoise`).
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `97` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-gpu-rt-adapters.mjs` (**3/3 PASS**), `SBOM Generated: components=103`.
+
+## 2027-01-01 — Inicio Capa L3 (`LexSank Nexus`): `@lexsank/nexus-gpu-orchestrator` (v0.3.3)
+- **Nueva raíz de composición L3 (`packages/level-3/nexus-gpu-orchestrator`):** Compone `@lexsank/core-gpu` + `@lexsank/core-hw-router` + `@lexsank/core-time` + `@lexsank/core-canonical` + `@lexsank/core-kernel` con adaptadores RT L2 inyectados.
+- **Capacidades:** failover entre backends (`vulkan` → `metal` → `cuda`), adaptación térmica (`nominal`/`elevated`/`throttled`/`emergency`), reserva/liberación determinista de VRAM HDR y telemetría redactada.
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `98` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-nexus-l3.mjs` (**PASS**).

@@ -291,6 +291,9 @@
     },
     {
       "path": "./packages/adapters/webhook-hmac"
+    },
+    {
+      "path": "./packages/level-3/nexus-gpu-orchestrator"
     }
   ]
 }

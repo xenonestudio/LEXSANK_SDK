@@ -111,6 +111,9 @@
 - `@lexsank/adapter-ubiquiti@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
+## packages/level-3 (1)
+- `@lexsank/nexus-gpu-orchestrator@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-gpu`, `@lexsank/core-hw-router`, `@lexsank/core-kernel`, `@lexsank/core-time`
+
 ## scripts/tests (80)
 - `scripts/tests/bench-sockets-loopback-gc.mjs`
 - `scripts/tests/benchmark-v020.mjs`
