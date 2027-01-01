@@ -355,3 +355,10 @@
   - `packages/level-1/core-resilience-runtime/src/circuit-breaker.ts`: removido import `ok` sin usar.
 - **Gobernanza L3 (`scripts/audit-governance.mjs`):** Extendida auditoría de higiene (ESM, `exports`, header LexSank, cero `any`/`@ts-ignore`/`catch {}`/`Date.now()`) a `packages/level-3/*` (permitiendo composición L1↔L1).
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores), `Governance Audit: 101 packages checked | violations=0`, `release-check` **PASS**.
+
+## 2027-01-01 — Auditoría Forense, P1/P2 DRY, Shift-Left y Documentación (`v0.4.0`+)
+- **P1 rendimiento/seguridad (`47304c3`):** cursores `head++` en `core-bus/reactive-bus.ts`, `core-intelligence/topology-validator.ts`, `core-schema/evolution.ts`; guardas anti-prototype-pollution en `w3c-propagator.ts`, `core-config/redactor.ts` y `validator.ts`; `timingSafeEqualHex` en `core-sync/partition-healer.ts`.
+- **P2 DRY (`9b28d27`, `0f3849c`, `f5ed23f`):** promovidos `isForbiddenKey`, `isPlainObject`, `compareHlcStamps` y exportados `bytesToHex`/`hexToBytes` en Nivel 0; migrados 9 consumidores L1/L2 sin breaking changes.
+- **Shift-Left (`a5e9d93`):** añadido `scripts/secret-scan.mjs` (`npm run secret:scan`, `836` archivos | `findings=0`) y actualizado `.github/PULL_REQUEST_TEMPLATE.md` (`[blocking]`/`[suggestion]`/`[nit]`, CLs pequeños, revisión IA).
+- **Optimización colas (`67d77ff`, `2a02e3f`):** `splice` único en `core-ai/circuit-breaker.ts` y cursores amortizados `O(1)` en `core-telemetry/otlp-exporter.ts` y `core-net-sync/src/index.ts`.
+- **Docs:** actualizados `README.md` y `README.txt` a `v0.4.0` (`101` paquetes SDK).
