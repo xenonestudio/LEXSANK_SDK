@@ -1,12 +1,12 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
-<!-- Creado: 2026-12-15 | Editado: 2026-12-29 -->
+<!-- Creado: 2026-12-15 | Editado: 2027-01-01 -->
 
-# STRUCTURE — LEXSANK_SDK v0.3.1 (Live Index)
+# STRUCTURE — LEXSANK_SDK v0.3.2 (Live Index)
 
-- **Tags:** `v0.3.1` (actual), `v0.3.0`
-- **Total paquetes SDK:** 84
+- **Tags:** `v0.3.1` (último tag publicado), `v0.3.0`
+- **Total paquetes SDK:** 94
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
-- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 69 componentes)
+- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 100 componentes)
 
 ## packages/level-0 (6)
 - `@lexsank/core-canonical@0.2.0` — deps: _none_
@@ -16,19 +16,23 @@
 - `@lexsank/core-resilience@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-time@0.2.0` — deps: _none_
 
-## packages/level-1 (55)
+## packages/level-1 (65)
 - `@lexsank/core-access@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-address@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
+- `@lexsank/core-agent-ai@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-ai@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-asr@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-audit@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-auth@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-cinematics-camera@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-config@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-control-plane@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-coordination@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-currency@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-resilience`
+- `@lexsank/core-dialogue-narrative@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-entities-characters@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-eval@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-events-achievements@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-face-mapping@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-feature-flags@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-global-state@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -39,8 +43,10 @@
 - `@lexsank/core-i18n@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`
 - `@lexsank/core-identity@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-identity-media@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-patterns`
+- `@lexsank/core-items-economy@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-intelligence@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-layout@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`
+- `@lexsank/core-loot-requirements@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`
 - `@lexsank/core-mcp@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-memory@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-net@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -52,6 +58,7 @@
 - `@lexsank/core-policy@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-policy-invariant@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-profile@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-quests-progression@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-rbac@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-relations@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`
 - `@lexsank/core-resilience-runtime@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
@@ -66,10 +73,13 @@
 - `@lexsank/core-stream@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-sync@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-telemetry@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
+- `@lexsank/core-telemetry-diagnostics@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-testing@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-transformation@0.2.0` — deps: _none_
 - `@lexsank/core-transport@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
+- `@lexsank/core-vehicles@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-weather-atmosphere@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-world-frames@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 

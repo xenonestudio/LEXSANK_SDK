@@ -14,9 +14,19 @@ import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
 export type GpuBackendKind = "webgpu" | "cuda" | "metal" | "vulkan" | "cpu-fallback";
 
+export type GpuErrorCode =
+  | "GPU_VRAM_EXHAUSTED"
+  | "GPU_ABORTED"
+  | "GPU_INVALID_BYTES"
+  | "GPU_DISPATCH_FAILED"
+  | "GPU_RT_UNSUPPORTED"
+  | "GPU_BVH_BUILD_FAILED"
+  | "GPU_SBT_INVALID"
+  | "GPU_DENOISER_FAILED";
+
 export class GpuError extends KernelError {
   public constructor(
-    code: "GPU_VRAM_EXHAUSTED" | "GPU_ABORTED" | "GPU_INVALID_BYTES" | "GPU_DISPATCH_FAILED",
+    code: GpuErrorCode,
     message: string,
     statusCode = 503,
     details?: Record<string, unknown>
@@ -159,3 +169,6 @@ export class GpuComputeScheduler<TInput, TOutput> {
     return ok({ backendUsed: "cpu-fallback", fellBackToCpu: true, output: cpuRes.value });
   }
 }
+
+export * from "./raytracing.js";
+export * from "./post-processing.js";

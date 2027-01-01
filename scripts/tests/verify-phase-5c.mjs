@@ -1,0 +1,159 @@
+// LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
+// Creado: 2027-01-01 | Editado: 2027-01-01
+
+import assert from "node:assert/strict";
+import { BoundedHlcClock, FixedClock, formatHlcStamp } from "../../packages/level-0/core-time/dist/index.js";
+import {
+  EconomyLedgerEngine,
+  SCALE,
+  applyDurabilityWear,
+  computeDynamicValueMinor,
+  repairItem
+} from "../../packages/level-1/core-items-economy/dist/index.js";
+import {
+  evaluateRequirementAst,
+  rollLootDeterministic
+} from "../../packages/level-1/core-loot-requirements/dist/index.js";
+import {
+  applyQuestEvent,
+  computeLevelFromXp,
+  transitionQuestState,
+  validateQuestDag
+} from "../../packages/level-1/core-quests-progression/dist/index.js";
+import {
+  AchievementUnlockLedger,
+  TemporalEventScheduler
+} from "../../packages/level-1/core-events-achievements/dist/index.js";
+import {
+  evaluateConditionAst,
+  selectDialogueChoice
+} from "../../packages/level-1/core-dialogue-narrative/dist/index.js";
+import {
+  TelemetryDiagnosticsService,
+  evaluateSlo
+} from "../../packages/level-1/core-telemetry-diagnostics/dist/index.js";
+
+const ctx = { tenantId: "t1", correlationId: "c5c" };
+const clock = new FixedClock(5_000_000);
+const hlc = new BoundedHlcClock("node-5c", clock);
+
+// 1. core-items-economy
+{
+  const def = {
+    schemaVersion: 1,
+    itemId: "sword-1",
+    maxStack: 1,
+    maxDurabilityFp: SCALE,
+    maxHealthFp: SCALE,
+    baseValueMinor: 1000n,
+    physics: { massGrams: 1200, volumeCm3: 400, frictionFp: 4000, buoyancyFp: 100 }
+  };
+  const inst = { instanceId: "i1", itemId: "sword-1", quantity: 1, durabilityFp: SCALE, healthFp: SCALE };
+  const worn = applyDurabilityWear(inst, 4000);
+  assert.equal(worn.value.durabilityFp, 6000);
+  assert.equal(computeDynamicValueMinor(worn.value, def), 800n);
+  assert.equal(repairItem(worn.value, def, 5000).value.durabilityFp, SCALE);
+
+  const ledger = new EconomyLedgerEngine(hlc, clock);
+  ledger.seedBalance("alice", "gold", 500n);
+  const tx1 = await ledger.transfer("tx1", "alice", "bob", "gold", 200n, "idem-tx1");
+  const tx1Dup = await ledger.transfer("tx1", "alice", "bob", "gold", 200n, "idem-tx1");
+  assert.equal(tx1.ok, true);
+  assert.equal(tx1Dup.value.receiptDigestHex, tx1.value.receiptDigestHex);
+  assert.equal(ledger.getBalance("alice", "gold"), 300n);
+  assert.equal(ledger.getBalance("bob", "gold"), 200n);
+  assert.equal((await ledger.transfer("tx2", "alice", "bob", "gold", 999n, "idem-tx2")).error?.code, "LEDGER_INSUFFICIENT_FUNDS");
+}
+
+// 2. core-loot-requirements
+{
+  const table = [
+    { entryId: "e1", targetId: "coin", weight: 8000, rarity: "common", minQty: 1, maxQty: 5 },
+    { entryId: "e2", targetId: "relic", weight: 2000, rarity: "legendary", minQty: 1, maxQty: 1 }
+  ];
+  const rA = await rollLootDeterministic("drop-seed-1", table, 3, 9, { targetRarities: ["legendary"], hardPityThreshold: 10 });
+  const rB = await rollLootDeterministic("drop-seed-1", table, 3, 9, { targetRarities: ["legendary"], hardPityThreshold: 10 });
+  assert.equal(rA.ok, true);
+  assert.equal(rA.value.items[0].triggeredHardPity, true);
+  assert.equal(rA.value.items[0].rarity, "legendary");
+  assert.deepEqual(rA.value.items, rB.value.items);
+
+  const ast = {
+    kind: "all",
+    children: [
+      { kind: "min_level", value: 10 },
+      { kind: "faction_reputation", factionId: "guild", minStanding: 50 }
+    ]
+  };
+  assert.equal(evaluateRequirementAst(ast, { level: 12, tags: [], factionStandings: { guild: 60 } }).value, true);
+  assert.equal(evaluateRequirementAst(ast, { level: 5, tags: [], factionStandings: { guild: 60 } }).value, false);
+}
+
+// 3. core-quests-progression
+{
+  const q1 = {
+    schemaVersion: 1,
+    questId: "q1",
+    minLevel: 1,
+    prerequisiteQuestIds: [],
+    xpReward: 100,
+    objectives: [{ objectiveId: "o1", eventPattern: "mob:kill:**", targetCount: 2 }]
+  };
+  const q2 = { ...q1, questId: "q2", prerequisiteQuestIds: ["q1"] };
+  assert.equal(validateQuestDag([q1, q2]).ok, true);
+  assert.equal(validateQuestDag([{ ...q1, prerequisiteQuestIds: ["q2"] }, q2]).error?.code, "QUEST_CYCLE_DETECTED");
+
+  let rec = { questId: "q1", state: "available", objectiveProgress: {}, updatedAtHlc: formatHlcStamp(hlc.now()), rewardClaimed: false };
+  rec = transitionQuestState(rec, "active", hlc).value;
+  rec = applyQuestEvent(q1, rec, "mob:kill:goblin", 2, hlc);
+  assert.equal(rec.state, "completed");
+  assert.equal(computeLevelFromXp(350, 100), 3);
+}
+
+// 4. core-events-achievements
+{
+  const sched = new TemporalEventScheduler();
+  const def = { schemaVersion: 1, eventId: "ev1", scope: "temporal", topicPattern: "world:eclipse:**", title: "Eclipse", window: { startsAtMs: 100, endsAtMs: 200 } };
+  assert.equal(sched.evaluateWindow(def, 50), "scheduled");
+  assert.equal(sched.evaluateWindow(def, 150), "active");
+  assert.equal(sched.evaluateWindow(def, 250), "expired");
+  assert.equal(sched.matchesTopic(def, "world:eclipse:start"), true);
+
+  const ledger = new AchievementUnlockLedger(hlc, clock);
+  assert.equal(ledger.equipTitle("p1", "hero", "ach-1").error?.code, "TITLE_NOT_UNLOCKED");
+  const rec = await ledger.unlock("p1", "ach-1", "idem-a1");
+  assert.equal(rec.receiptDigestHex.length, 64);
+  assert.equal(ledger.equipTitle("p1", "hero", "ach-1").ok, true);
+  assert.equal(ledger.getEquippedTitle("p1"), "hero");
+}
+
+// 5. core-dialogue-narrative
+{
+  const cond = { kind: "and", children: [{ kind: "gte", scope: "global", key: "reputation", value: 10 }, { kind: "matches_pattern", scope: "local", key: "topic", pattern: "quest:**" }] };
+  assert.equal(evaluateConditionAst(cond, { local: { topic: "quest:intro" }, global: { reputation: 20 } }).value, true);
+
+  const graph = {
+    schemaVersion: 1,
+    graphId: "g1",
+    entryNodeId: "n1",
+    nodes: {
+      n1: { nodeId: "n1", kind: "choice", choices: [{ choiceId: "c1", lineKey: "hi", nextNodeId: "n2", condition: cond }] },
+      n2: { nodeId: "n2", kind: "end", lineKey: "bye" }
+    }
+  };
+  assert.equal(selectDialogueChoice(graph, "n1", "c1", { local: { topic: "quest:intro" }, global: { reputation: 20 } }, ctx).value?.nodeId, "n2");
+  assert.equal(selectDialogueChoice(graph, "n1", "c1", { local: { topic: "other" }, global: { reputation: 20 } }, ctx).error?.code, "INVALID_CHOICE");
+}
+
+// 6. core-telemetry-diagnostics
+{
+  assert.equal(evaluateSlo({ metricName: "latency", targetFixed: 5000, warningFixed: 8000, comparator: "lte" }, 4000), "healthy");
+  const svc = new TelemetryDiagnosticsService(hlc, clock, 16);
+  assert.equal(svc.recordLatencyFixed(3200, { apiKey: "secret-123" }).ok, true);
+  const report = await svc.buildReport("rep-1", { metricName: "latency", targetFixed: 5000, warningFixed: 8000, comparator: "lte" }, "ok");
+  assert.equal(report.overallStatus, "healthy");
+  assert.equal(report.digestHex.length, 64);
+  svc.dispose();
+}
+
+console.log("PASS: phase-5c RPG/economy/narrative/diagnostics packages (6/6 verification groups)");

@@ -295,3 +295,29 @@
   - `@lexsank/core-entities-characters`: `evaluateAttributeFp` (punto fijo `FIXED_SCALE=10_000`), `RolePolicyEngine` (herencia acotada + `matchesPattern`) y `MultiscaleEntityManager` (DAG sin ciclos).
   - `@lexsank/core-net-sync`: `FixedTickScheduler`, `SnapshotRingStore` (ring buffer con `digestHex` + `timingSafeEqualHex` + `zeroize`) y `computeCanonicalStateDigest`.
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `84` referencias), `Governance Audit: 84 packages checked | violations=0`, `verify-phase-5a.mjs` (**4/4 PASS**).
+
+## 2027-01-01 — Seguridad (`ws`) + Fase 5b L1 (Simulación/IA): `agent-ai`, `vehicles`, `weather-atmosphere`, `cinematics-camera` (v0.3.2, 88 paquetes SDK)
+- **Seguridad:** Ejecutado `npm audit fix` remediando CVE HIGH en `ws@8.23.2` (vía `happy-dom`); `npm audit --audit-level=high`: **0 vulnerabilidades**.
+- **Nuevos paquetes Nivel 1 (`packages/level-1/*`):** Cero deps externas, cero `node:*`, `noUnusedLocals`/`noUnusedParameters`/`noImplicitOverride`, `Result<T, E>` y determinismo en punto fijo.
+  - `@lexsank/core-agent-ai`: HDT/BT (`createSelectorNode`, `createSequenceNode`, `createUtilityNode`, `evaluateDecisionTree`), Flow Fields (`buildFlowField`, `sampleFlowVectorBilinear`, `FlowFieldCache` con `LruTtlCache` + `digestHex` + `zeroize`) y `computeCinematicSteering`.
+  - `@lexsank/core-vehicles`: `selectSimulationLod`, `stepVehicleKinematics` (punto fijo `FIXED_SCALE=10_000`) y `DynamicMountGraph` (DAG acíclico, escala e idempotencia).
+  - `@lexsank/core-weather-atmosphere`: `computeAstronomicalState` (sol, luna, estaciones, eclipses) y `WeatherAtmosphereEngine` (ticks monotónicos, hash SHA-256 canónico determinista).
+  - `@lexsank/core-cinematics-camera`: `interpolateCameraPose`, `validateShotKeyframes` y `CinematicSequenceController` (FSM de secuencia + `frameDigestHex` SHA-256).
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `88` referencias), `Governance Audit: 88 packages checked | violations=0`, `verify-phase-5b.mjs` (**4/4 PASS**).
+
+## 2027-01-01 — Fase 5c L1 (RPG/Economía/Narrativa/Diagnóstico): 6 paquetes (v0.3.2, 94 paquetes SDK)
+- **Nuevos paquetes Nivel 1 (`packages/level-1/*`):** Cero deps externas, cero `node:*`, `noUnusedLocals`/`noUnusedParameters`/`noImplicitOverride`, `Result<T, E>` y determinismo en punto fijo.
+  - `@lexsank/core-items-economy`: `applyDurabilityWear`, `repairItem`, `computeDynamicValueMinor` y `EconomyLedgerEngine` (doble entrada `bigint`, idempotencia y `receiptDigestHex` SHA-256).
+  - `@lexsank/core-loot-requirements`: `rollLootDeterministic` (pesos enteros + *hard pity*) y `evaluateRequirementAst` (AST booleano acotado, *fail-closed*).
+  - `@lexsank/core-quests-progression`: `validateQuestDag`, `transitionQuestState`, `applyQuestEvent` (`matchesPattern`) y `computeLevelFromXp`.
+  - `@lexsank/core-events-achievements`: `TemporalEventScheduler` y `AchievementUnlockLedger` (idempotente + `equipTitle`).
+  - `@lexsank/core-dialogue-narrative`: `evaluateConditionAst` (local/global acotado) y `selectDialogueChoice`.
+  - `@lexsank/core-telemetry-diagnostics`: `evaluateSlo`, `FixedPointRingBuffer` (`zeroize`) y `TelemetryDiagnosticsService` (redacción `redactObject` + `digestHex`).
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `94` referencias), `Governance Audit: 94 packages checked | violations=0`, `verify-phase-5c.mjs` (**6/6 PASS**).
+
+## 2027-01-01 — Fase 6 (`@lexsank/core-gpu` RT/BVH & Post-Processing) + SBOM (94 paquetes SDK)
+- **Expansión `@lexsank/core-gpu`:**
+  - `src/index.ts`: extendido `GpuErrorCode` con `GPU_RT_UNSUPPORTED`, `GPU_BVH_BUILD_FAILED`, `GPU_SBT_INVALID`, `GPU_DENOISER_FAILED`.
+  - `src/raytracing.ts`: descriptores `BLAS`/`TLAS`, `shouldRebuildBvh` (umbral `+25%`), `validateTlasDescriptor` y puertos IoC (`AccelerationStructurePort`, `RayTracingPipelinePort`, `DenoiserPort`).
+  - `src/post-processing.ts`: operadores HDR, `PostProcessingPipelineConfig`, `validatePostProcessingConfig` y `estimatePostProcessingVramBytes`.
+- **Verificación y supply chain:** `verify-gpu.mjs` (**2/2 PASS**), `npx tsc -b tsconfig.build.json` (`0` errores), `Governance Audit: 94 packages checked | violations=0`, `SBOM Generated: components=100 -> .antigravity/sbom.cdx.json`, `release-check` **PASS**.

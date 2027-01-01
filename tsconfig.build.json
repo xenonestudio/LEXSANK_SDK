@@ -23,6 +23,9 @@
       "path": "./packages/level-1/core-access"
     },
     {
+      "path": "./packages/level-1/core-agent-ai"
+    },
+    {
       "path": "./packages/level-1/core-address"
     },
     {
@@ -38,6 +41,9 @@
       "path": "./packages/level-1/core-auth"
     },
     {
+      "path": "./packages/level-1/core-cinematics-camera"
+    },
+    {
       "path": "./packages/level-1/core-config"
     },
     {
@@ -50,10 +56,16 @@
       "path": "./packages/level-1/core-currency"
     },
     {
+      "path": "./packages/level-1/core-dialogue-narrative"
+    },
+    {
       "path": "./packages/level-1/core-entities-characters"
     },
     {
       "path": "./packages/level-1/core-eval"
+    },
+    {
+      "path": "./packages/level-1/core-events-achievements"
     },
     {
       "path": "./packages/level-1/core-face-mapping"
@@ -86,10 +98,16 @@
       "path": "./packages/level-1/core-identity-media"
     },
     {
+      "path": "./packages/level-1/core-items-economy"
+    },
+    {
       "path": "./packages/level-1/core-intelligence"
     },
     {
       "path": "./packages/level-1/core-layout"
+    },
+    {
+      "path": "./packages/level-1/core-loot-requirements"
     },
     {
       "path": "./packages/level-1/core-mcp"
@@ -123,6 +141,9 @@
     },
     {
       "path": "./packages/level-1/core-profile"
+    },
+    {
+      "path": "./packages/level-1/core-quests-progression"
     },
     {
       "path": "./packages/level-1/core-rbac"
@@ -167,6 +188,9 @@
       "path": "./packages/level-1/core-telemetry"
     },
     {
+      "path": "./packages/level-1/core-telemetry-diagnostics"
+    },
+    {
       "path": "./packages/level-1/core-testing"
     },
     {
@@ -176,7 +200,13 @@
       "path": "./packages/level-1/core-transport"
     },
     {
+      "path": "./packages/level-1/core-vehicles"
+    },
+    {
       "path": "./packages/level-1/core-vlm"
+    },
+    {
+      "path": "./packages/level-1/core-weather-atmosphere"
     },
     {
       "path": "./packages/level-1/core-worker"
