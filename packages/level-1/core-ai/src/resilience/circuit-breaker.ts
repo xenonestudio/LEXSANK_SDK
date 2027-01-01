@@ -160,8 +160,10 @@ export class HybridCircuitBreaker {
 
   #prune(now: number): void {
     const cutoff = now - this.#config.windowSizeMs;
-    while (this.#samples.length > 0 && this.#samples[0]!.atMs < cutoff) {
-      this.#samples.shift();
+    let expired = 0;
+    while (expired < this.#samples.length && this.#samples[expired]!.atMs < cutoff) {
+      expired++;
     }
+    if (expired > 0) this.#samples.splice(0, expired);
   }
 }
