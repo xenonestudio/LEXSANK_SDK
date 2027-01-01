@@ -2,7 +2,7 @@
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
 import { assertActiveContext, err, ok, type ExecutionContext, type Result } from "@lexsank/core-kernel";
-import { SystemClock, type ClockProvider } from "@lexsank/core-time";
+import type { ClockProvider } from "@lexsank/core-time";
 import { CoordinationError } from "./errors.js";
 import type {
   DistributedLockProvider,
@@ -26,7 +26,6 @@ export class TermLeaderElector implements LeaderElector {
   private readonly nodeId: NodeId;
   private readonly leaseTtlMs: number;
   private readonly lockProvider: DistributedLockProvider;
-  private readonly clock: ClockProvider;
   private role: LeaderRole = "FOLLOWER";
   private term: bigint = 0n;
   private currentLease: Lease | undefined;
@@ -36,7 +35,6 @@ export class TermLeaderElector implements LeaderElector {
     this.nodeId = options.nodeId;
     this.leaseTtlMs = Math.max(1, options.leaseTtlMs);
     this.lockProvider = options.lockProvider;
-    this.clock = options.clock ?? new SystemClock();
   }
 
   public getSnapshot(): ElectionSnapshot {

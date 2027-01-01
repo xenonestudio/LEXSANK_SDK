@@ -346,3 +346,12 @@
 ## 2027-01-01 — Release `v0.4.0`: `@lexsank/nexus-ai-edge-runtime` (4 raíces L3, 101 referencias `tsc -b`)
 - **Nueva raíz de composición L3 (`packages/level-3/nexus-ai-edge-runtime`):** Compone `core-asr`, `core-slm`, `core-vlm`, `core-hw-router` y `core-mcp` con gobernanza térmica adaptativa (`nominal`/`elevated`/`throttled`/`emergency`), redacción `redactObject` y `auditDigestHex` SHA-256.
 - **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `101` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-nexus-ai-edge.mjs` (**PASS**).
+
+## 2027-01-01 — Endurecimiento Estricto Global (`tsconfig.base.json`) y Gobernanza L3 (101 paquetes)
+- **Strictness global:** Activados `noUnusedLocals: true`, `noUnusedParameters: true` y `noImplicitOverride: true` en `tsconfig.base.json` para los `101` paquetes del monorepo.
+- **Limpieza retrocompatible (3 hallazgos):**
+  - `packages/level-1/core-coordination/src/leader-election.ts`: removido campo privado `clock` no usado (conservada opción pública `options.clock`).
+  - `packages/level-1/core-gpu/src/index.ts`: `GpuComputeTask<TInput, _TOutput = unknown>` (conservada compatibilidad de 2 parámetros genéricos).
+  - `packages/level-1/core-resilience-runtime/src/circuit-breaker.ts`: removido import `ok` sin usar.
+- **Gobernanza L3 (`scripts/audit-governance.mjs`):** Extendida auditoría de higiene (ESM, `exports`, header LexSank, cero `any`/`@ts-ignore`/`catch {}`/`Date.now()`) a `packages/level-3/*` (permitiendo composición L1↔L1).
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores), `Governance Audit: 101 packages checked | violations=0`, `release-check` **PASS**.

@@ -105,7 +105,7 @@ export class VramBudgetManager {
   }
 }
 
-export interface GpuComputeTask<TInput, TOutput> {
+export interface GpuComputeTask<TInput, _TOutput = unknown> {
   readonly taskId: string;
   readonly requiredVramBytes: number;
   readonly input: TInput;

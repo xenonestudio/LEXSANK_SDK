@@ -6,7 +6,6 @@ import {
   assertActiveContext,
   createEventEnvelope,
   err,
-  ok,
   type ExecutionContext,
   type Result
 } from "@lexsank/core-kernel";

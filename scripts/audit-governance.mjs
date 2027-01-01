@@ -20,6 +20,7 @@ function discoverLayerDirs(layer) {
 const level0Dirs = discoverLayerDirs("level-0");
 const level1Dirs = discoverLayerDirs("level-1");
 const adapterDirs = discoverLayerDirs("adapters");
+const level3Dirs = discoverLayerDirs("level-3");
 
 const allowedLevel0Names = new Set([
   "@lexsank/core-canonical",
@@ -108,7 +109,24 @@ for (const dir of adapterDirs) {
   }
 }
 
-const totalPackages = level0Dirs.length + level1Dirs.length + adapterDirs.length;
+// 4. Audit level-3 composition roots (cross-L1 composition allowed, hygiene enforced)
+for (const dir of level3Dirs) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, dir, "package.json"), "utf8"));
+  if (pkg.type !== "module") violations.push(`Not ESM: ${dir}`);
+  if (!pkg.exports || !pkg.exports["."]) violations.push(`Missing exports in ${dir}`);
+
+  for (const file of listTsFiles(dir)) {
+    const src = fs.readFileSync(file, "utf8");
+    const rel = path.relative(rootDir, file);
+    if (!src.includes("LexSank - lexsank@lexsank.xyz")) violations.push(`Missing authorship header: ${rel}`);
+    if (/:\s*any\b|as\s+any\b/.test(src)) violations.push(`Forbidden 'any' type: ${rel}`);
+    if (/@ts-ignore|@ts-expect-error/.test(src)) violations.push(`Forbidden ts-ignore in ${rel}`);
+    if (/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(src)) violations.push(`Empty catch block in ${rel}`);
+    if (/Date\.now\(|new Date\(/.test(src)) violations.push(`Direct Date call in level-3: ${rel}`);
+  }
+}
+
+const totalPackages = level0Dirs.length + level1Dirs.length + adapterDirs.length + level3Dirs.length;
 console.log(`Governance Audit: ${totalPackages} packages checked | violations=${violations.length}`);
 if (violations.length > 0) {
   for (const v of violations) console.error(`  - ${v}`);
