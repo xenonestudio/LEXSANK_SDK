@@ -4,9 +4,9 @@
 # STRUCTURE — LEXSANK_SDK v0.3.2 (Live Index)
 
 - **Tags:** `v0.3.1` (último tag publicado), `v0.3.0`
-- **Total paquetes SDK:** 94
+- **Total paquetes SDK:** 97
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
-- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 100 componentes)
+- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 103 componentes)
 
 ## packages/level-0 (6)
 - `@lexsank/core-canonical@0.2.0` — deps: _none_
@@ -83,12 +83,15 @@
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-world-frames@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## packages/adapters (23)
+## packages/adapters (26)
 - `@lexsank/adapter-ai-gemini@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-ollama@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-openai-compat@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/app-shell@0.2.0` — deps: `@lexsank/core-audit`, `@lexsank/core-kernel`, `@lexsank/core-telemetry`
 - `@lexsank/adapter-custody-adaptive@0.2.0` — deps: `@lexsank/adapter-pqc-node`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-gpu-cuda@0.3.2` — deps: `@lexsank/core-gpu`, `@lexsank/core-kernel`
+- `@lexsank/adapter-gpu-metal@0.3.2` — deps: `@lexsank/core-gpu`, `@lexsank/core-kernel`
+- `@lexsank/adapter-gpu-vulkan@0.3.2` — deps: `@lexsank/core-gpu`, `@lexsank/core-kernel`
 - `@lexsank/adapter-gpu-webgpu@0.3.1` — deps: `@lexsank/core-gpu`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-gnmi@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-http-client@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`

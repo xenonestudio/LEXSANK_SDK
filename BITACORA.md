@@ -321,3 +321,10 @@
   - `src/raytracing.ts`: descriptores `BLAS`/`TLAS`, `shouldRebuildBvh` (umbral `+25%`), `validateTlasDescriptor` y puertos IoC (`AccelerationStructurePort`, `RayTracingPipelinePort`, `DenoiserPort`).
   - `src/post-processing.ts`: operadores HDR, `PostProcessingPipelineConfig`, `validatePostProcessingConfig` y `estimatePostProcessingVramBytes`.
 - **Verificación y supply chain:** `verify-gpu.mjs` (**2/2 PASS**), `npx tsc -b tsconfig.build.json` (`0` errores), `Governance Audit: 94 packages checked | violations=0`, `SBOM Generated: components=100 -> .antigravity/sbom.cdx.json`, `release-check` **PASS**.
+
+## 2027-01-01 — Adaptadores GPU RT L2 (`gpu-vulkan`, `gpu-metal`, `gpu-cuda`) (v0.3.2, 97 paquetes SDK)
+- **Nuevos adaptadores Nivel 2 (`packages/adapters/*`):** Cero deps externas, cero acoplamiento entre hermanos L2; implementan `AccelerationStructurePort`, `RayTracingPipelinePort` y `DenoiserPort` (`@lexsank/core-gpu`):
+  - `@lexsank/adapter-gpu-vulkan`: validación de capacidades `VK_KHR_acceleration_structure` / `ray_tracing_pipeline` / `ray_query`.
+  - `@lexsank/adapter-gpu-metal`: memoria unificada y degradación automática bajo `isThermalThrottled` (`maxBounces <= 1`, `samplesPerPixel = 1`).
+  - `@lexsank/adapter-gpu-cuda`: puente OptiX (`GAS`/`IAS`, `optixLaunch`, `optixDenoise`).
+- **Verificación:** `npx tsc -b tsconfig.build.json` (`0` errores, `97` referencias), `Governance Audit: 97 packages checked | violations=0`, `verify-gpu-rt-adapters.mjs` (**3/3 PASS**), `SBOM Generated: components=103`.

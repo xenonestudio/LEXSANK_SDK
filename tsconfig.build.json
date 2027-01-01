@@ -233,6 +233,15 @@
       "path": "./packages/adapters/gnmi"
     },
     {
+      "path": "./packages/adapters/gpu-cuda"
+    },
+    {
+      "path": "./packages/adapters/gpu-metal"
+    },
+    {
+      "path": "./packages/adapters/gpu-vulkan"
+    },
+    {
       "path": "./packages/adapters/gpu-webgpu"
     },
     {
