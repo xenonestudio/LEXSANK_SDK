@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
-import { timingSafeEqualHex } from "@lexsank/core-crypto";
+import { bytesToHex, timingSafeEqualHex } from "@lexsank/core-crypto";
 import { err, KernelError, ok, type Result } from "@lexsank/core-kernel";
 import { SystemClock, type ClockProvider } from "@lexsank/core-time";
 
@@ -16,10 +16,6 @@ export class WebhookSecurityError extends KernelError {
 }
 
 const textEncoder = new TextEncoder();
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 async function computeHmacHex(secret: string, message: string): Promise<string> {
   const key = await globalThis.crypto.subtle.importKey(

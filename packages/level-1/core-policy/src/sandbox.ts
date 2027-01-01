@@ -1,6 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
+import { isForbiddenKey } from "@lexsank/core-canonical";
 import { err, ok, type Result } from "@lexsank/core-kernel";
 import { PolicyError } from "./errors.js";
 import {
@@ -10,11 +11,7 @@ import {
   type PolicySandboxLimits
 } from "./types.js";
 
-const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-
-export function isForbiddenKey(key: string): boolean {
-  return FORBIDDEN_KEYS.has(key);
-}
+export { isForbiddenKey };
 
 export function resolveSandboxLimits(partial?: Partial<PolicySandboxLimits>): PolicySandboxLimits {
   return {

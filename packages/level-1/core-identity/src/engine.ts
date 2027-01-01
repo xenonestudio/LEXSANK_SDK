@@ -2,7 +2,7 @@
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
 import { canonicalJson, redactObject } from "@lexsank/core-canonical";
-import { hashBounded, safeRandomBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
+import { bytesToHex, hashBounded, safeRandomBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
   err,
@@ -22,10 +22,6 @@ import type {
 
 const DID_RE = /^did:lexsank:[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+$/;
 const textEncoder = new TextEncoder();
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export function validateDid(did: string): Result<string, IdentityError> {
   const clean = did.trim();

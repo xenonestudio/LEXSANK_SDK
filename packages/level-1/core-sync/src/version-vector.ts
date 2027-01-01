@@ -1,11 +1,8 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
+import { isForbiddenKey } from "@lexsank/core-canonical";
 import type { CausalRelation, VersionVector } from "./contracts.js";
-
-function isForbiddenKey(key: string): boolean {
-  return key === "__proto__" || key === "constructor" || key === "prototype";
-}
 
 export function compareVersionVectors(a: VersionVector, b: VersionVector): CausalRelation {
   let aGreater = false;

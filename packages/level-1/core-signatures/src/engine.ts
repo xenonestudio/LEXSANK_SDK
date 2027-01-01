@@ -2,7 +2,7 @@
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
 import { canonicalJson } from "@lexsank/core-canonical";
-import { hashBounded, safeRandomBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
+import { bytesToHex, hashBounded, safeRandomBytes, timingSafeEqualHex } from "@lexsank/core-crypto";
 import {
   assertActiveContext,
   err,
@@ -24,10 +24,6 @@ import {
 } from "./types.js";
 
 const textEncoder = new TextEncoder();
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export function buildSignedBytes(header: SignatureHeader): Result<Uint8Array, SignatureError> {
   if (!header.domainSeparator.trim()) {

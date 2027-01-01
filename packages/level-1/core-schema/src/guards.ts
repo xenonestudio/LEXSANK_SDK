@@ -1,9 +1,10 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-29 | Editado: 2026-12-29
 
+import { isForbiddenKey } from "@lexsank/core-canonical";
 import type { SchemaLimits } from "./types.js";
 
-const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+export { isForbiddenKey };
 
 export const DEFAULT_SCHEMA_LIMITS: SchemaLimits = {
   maxDepth: 32,
@@ -12,10 +13,6 @@ export const DEFAULT_SCHEMA_LIMITS: SchemaLimits = {
   maxStringLength: 100_000,
   maxKeys: 500
 };
-
-export function isForbiddenKey(key: string): boolean {
-  return FORBIDDEN_KEYS.has(key);
-}
 
 export function resolveLimits(partial?: Partial<SchemaLimits>): SchemaLimits {
   return {
