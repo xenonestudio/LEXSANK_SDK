@@ -111,8 +111,9 @@
 - `@lexsank/adapter-ubiquiti@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## packages/level-3 (2)
+## packages/level-3 (3)
 - `@lexsank/nexus-gpu-orchestrator@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-gpu`, `@lexsank/core-hw-router`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/nexus-rpg-runtime@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-dialogue-narrative`, `@lexsank/core-entities-characters`, `@lexsank/core-events-achievements`, `@lexsank/core-items-economy`, `@lexsank/core-kernel`, `@lexsank/core-loot-requirements`, `@lexsank/core-quests-progression`, `@lexsank/core-time`
 - `@lexsank/nexus-world-runtime@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-cinematics-camera`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-net-sync`, `@lexsank/core-telemetry-diagnostics`, `@lexsank/core-time`, `@lexsank/core-vehicles`, `@lexsank/core-weather-atmosphere`, `@lexsank/core-world-frames`
 
 ## scripts/tests (80)

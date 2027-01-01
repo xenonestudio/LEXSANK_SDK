@@ -297,6 +297,9 @@
     },
     {
       "path": "./packages/level-3/nexus-world-runtime"
+    },
+    {
+      "path": "./packages/level-3/nexus-rpg-runtime"
     }
   ]
 }
