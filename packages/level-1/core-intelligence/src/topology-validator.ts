@@ -177,8 +177,9 @@ export function validateWorkflowTopology(
   // BFS directa
   const reachable = new Set<string>([graph.entryNodeId]);
   const fQueue: string[] = [graph.entryNodeId];
-  while (fQueue.length > 0) {
-    const curr = fQueue.shift()!;
+  let fHead = 0;
+  while (fHead < fQueue.length) {
+    const curr = fQueue[fHead++]!;
     for (const edge of adjacency.get(curr) ?? []) {
       if (!reachable.has(edge.toNodeId)) {
         reachable.add(edge.toNodeId);
@@ -199,8 +200,9 @@ export function validateWorkflowTopology(
   // BFS inversa desde terminales
   const canReachTerminal = new Set<string>(terminalNodeIds);
   const rQueue: string[] = [...terminalNodeIds];
-  while (rQueue.length > 0) {
-    const curr = rQueue.shift()!;
+  let rHead = 0;
+  while (rHead < rQueue.length) {
+    const curr = rQueue[rHead++]!;
     for (const edge of reverseAdjacency.get(curr) ?? []) {
       if (!canReachTerminal.has(edge.fromNodeId)) {
         canReachTerminal.add(edge.fromNodeId);

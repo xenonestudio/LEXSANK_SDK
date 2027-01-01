@@ -89,12 +89,14 @@ export class ReactiveBus<TState extends object, TEvent extends AnyDomainEvent> i
 
     this.isDispatching = true;
     try {
-      while (this.eventQueue.length > 0) {
-        const currentEvent = this.eventQueue.shift();
+      let head = 0;
+      while (head < this.eventQueue.length) {
+        const currentEvent = this.eventQueue[head++];
         if (currentEvent !== undefined && !this.isDisposed) {
           this.processSingleEvent(currentEvent);
         }
       }
+      this.eventQueue.length = 0;
     } finally {
       this.isDispatching = false;
     }

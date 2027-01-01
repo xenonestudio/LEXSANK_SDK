@@ -26,6 +26,7 @@ function redactBySpec(
 
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
     const childPath = path ? `${path}.${key}` : key;
     const childSpec = spec?.properties?.[key];
     out[key] = redactBySpec(child, childSpec, childPath, patternIndex);
@@ -48,6 +49,7 @@ export function redactConfig<T extends Record<string, unknown>>(
 
   const firstPass: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
     const spec = schema[key as keyof T] as ConfigFieldSpec | undefined;
     firstPass[key] = redactBySpec(child, spec, key, patternIndex);
   }

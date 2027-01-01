@@ -2,7 +2,7 @@
 // Creado: 2026-12-16 | Editado: 2026-12-16
 
 import { canonicalJson, compareLex } from "@lexsank/core-canonical";
-import { digestHex } from "@lexsank/core-crypto";
+import { digestHex, timingSafeEqualHex } from "@lexsank/core-crypto";
 import { err, ok, type ExecutionContext, type Result } from "@lexsank/core-kernel";
 import {
   compareHlcStamps,
@@ -70,7 +70,7 @@ export class PartitionHealingCoordinator {
       );
     }
 
-    if (localSummary.stateDigestHex === remoteSummary.stateDigestHex) {
+    if (timingSafeEqualHex(localSummary.stateDigestHex, remoteSummary.stateDigestHex)) {
       return ok({
         relation: "EQUAL",
         alreadyConverged: true,
@@ -138,7 +138,7 @@ export class PartitionHealingCoordinator {
       return err(new SyncConvergenceError("HEALING_ABORTED", "Convergence certification aborted."));
     }
 
-    if (localStateDigestHex !== remoteStateDigestHex) {
+    if (!timingSafeEqualHex(localStateDigestHex, remoteStateDigestHex)) {
       return err(
         new SyncConvergenceError(
           "STATE_DIGEST_DIVERGENCE",

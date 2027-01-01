@@ -97,8 +97,9 @@ export class SchemaRegistry {
     ];
     const visited = new Set<string>([fromVersion]);
 
-    while (queue.length > 0) {
-      const current = queue.shift();
+    let head = 0;
+    while (head < queue.length) {
+      const current = queue[head++];
       if (!current) break;
       for (const edge of edges) {
         if (edge.fromVersion !== current.version || visited.has(edge.toVersion)) continue;

@@ -158,6 +158,7 @@ export function validateAndCoerceConfig<T extends Record<string, unknown>>(
   const out: Record<string, unknown> = {};
 
   for (const key of Object.keys(schema)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
     const spec = schema[key as keyof T] as ConfigFieldSpec;
     const val = coerceAndValidateField(raw[key], spec, key, issues);
     if (val !== undefined) out[key] = val;

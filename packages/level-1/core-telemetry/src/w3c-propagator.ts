@@ -248,6 +248,7 @@ export async function withSpan<T>(
     traceId,
     spanId,
     setAttribute(key: string, value: unknown): void {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") return;
       if (!(key in attrs)) {
         if (attrCount >= maxAttributes) return;
         attrCount += 1;
