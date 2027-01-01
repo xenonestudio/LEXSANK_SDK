@@ -58,6 +58,7 @@ export class SnapshotRingStore {
   private readonly capacity: number;
   private readonly entries = new Map<number, StateSnapshotEntry>();
   private readonly order: number[] = [];
+  private orderHead = 0;
 
   public constructor(capacity = 64) {
     this.capacity = Math.max(1, capacity);
@@ -77,13 +78,17 @@ export class SnapshotRingStore {
     else this.order.push(tick);
     this.entries.set(tick, entry);
 
-    while (this.order.length > this.capacity) {
-      const oldest = this.order.shift();
+    while (this.order.length - this.orderHead > this.capacity) {
+      const oldest = this.order[this.orderHead++];
       if (oldest !== undefined) {
         const evicted = this.entries.get(oldest);
         if (evicted) zeroize(evicted.bytes);
         this.entries.delete(oldest);
       }
+    }
+    if (this.orderHead >= 64 && this.orderHead * 2 >= this.order.length) {
+      this.order.splice(0, this.orderHead);
+      this.orderHead = 0;
     }
     return ok(entry);
   }
@@ -108,6 +113,7 @@ export class SnapshotRingStore {
     for (const entry of this.entries.values()) zeroize(entry.bytes);
     this.entries.clear();
     this.order.length = 0;
+    this.orderHead = 0;
   }
 }
 

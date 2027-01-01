@@ -184,6 +184,7 @@ export class OtlpBatchExporter {
   private readonly spanQueue: SpanRecord[] = [];
   private readonly metricQueue: MetricSnapshotPoint[] = [];
   private readonly logQueue: StructuredLogRecord[] = [];
+  private logHead = 0;
   private queuedLogBytes = 0;
   private droppedBatches = 0;
 
@@ -226,18 +227,22 @@ export class OtlpBatchExporter {
   public enqueueLog(log: StructuredLogRecord): void {
     const estBytes = log.body.length + 128;
     while (
-      (this.logQueue.length >= this.maxQueueSize || this.queuedLogBytes + estBytes > this.maxQueueBytes) &&
-      this.logQueue.length > 0
+      (this.currentLogQueueLength >= this.maxQueueSize || this.queuedLogBytes + estBytes > this.maxQueueBytes) &&
+      this.currentLogQueueLength > 0
     ) {
-      const evicted = this.logQueue.shift();
+      const evicted = this.logQueue[this.logHead++];
       if (evicted) this.queuedLogBytes = Math.max(0, this.queuedLogBytes - (evicted.body.length + 128));
+    }
+    if (this.logHead >= 64 && this.logHead * 2 >= this.logQueue.length) {
+      this.logQueue.splice(0, this.logHead);
+      this.logHead = 0;
     }
     this.logQueue.push(log);
     this.queuedLogBytes += estBytes;
   }
 
   public get currentLogQueueLength(): number {
-    return this.logQueue.length;
+    return this.logQueue.length - this.logHead;
   }
 
   public async forceFlush(context: ExecutionContext): Promise<Result<number, KernelError>> {
@@ -245,8 +250,14 @@ export class OtlpBatchExporter {
     if (!ctx.ok) return err(ctx.error);
 
     let exportedBatches = 0;
-    while (this.spanQueue.length > 0 || this.metricQueue.length > 0 || this.logQueue.length > 0) {
-      const drainedLogs = this.logQueue.splice(0, this.maxBatchSize);
+    while (this.spanQueue.length > 0 || this.metricQueue.length > 0 || this.currentLogQueueLength > 0) {
+      const takeLogs = Math.min(this.maxBatchSize, this.currentLogQueueLength);
+      const drainedLogs = this.logQueue.slice(this.logHead, this.logHead + takeLogs);
+      this.logHead += takeLogs;
+      if (this.logHead >= this.logQueue.length) {
+        this.logQueue.length = 0;
+        this.logHead = 0;
+      }
       for (const l of drainedLogs) {
         this.queuedLogBytes = Math.max(0, this.queuedLogBytes - (l.body.length + 128));
       }
