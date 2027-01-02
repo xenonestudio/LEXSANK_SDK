@@ -25,7 +25,9 @@ import {
 } from "../../packages/level-1/core-vehicles/dist/index.js";
 import {
   WeatherAtmosphereEngine,
-  computeAstronomicalState
+  WeatherFrontSimulator,
+  computeAstronomicalState,
+  interpolateMicroclimate
 } from "../../packages/level-1/core-weather-atmosphere/dist/index.js";
 import {
   CinematicSequenceController,
@@ -170,6 +172,20 @@ const hlc = new BoundedHlcClock("node-5b", clock);
   assert.equal(sB.ok, true);
   assert.equal(sA.value.stateHashHex, sB.value.stateHashHex);
   assert.equal((await engineA.stepZone("valley", 15, ctx)).error?.code, "WEATHER_TICK_OUT_OF_ORDER");
+
+  // WeatherFrontSimulator & microclimate interpolation
+  const fronts = new WeatherFrontSimulator();
+  assert.equal(
+    fronts.upsertFront({ frontId: "f1", kind: "storm", centerX: 0, centerZ: 0, radiusMeters: 1000, velocityX: 10, velocityZ: 0, intensityScaled: 10_000, pressureDeltaPa: -2000 }).ok,
+    true
+  );
+  fronts.stepFronts(10); // centerX -> 100
+  assert.equal(fronts.samplePressureDeltaPa(100, 0), -2000);
+  assert.equal(fronts.samplePressureDeltaPa(5000, 0), 0);
+
+  const sC = await engineB.stepZone("valley", 30, ctx);
+  const midClimate = interpolateMicroclimate(sA.value, { ...sC.value, temperatureCentiC: sA.value.temperatureCentiC + 1000 }, 5_000);
+  assert.equal(midClimate.temperatureCentiC, sA.value.temperatureCentiC + 500);
 }
 
 // 4. core-cinematics-camera
