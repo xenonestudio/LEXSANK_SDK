@@ -251,6 +251,9 @@
       "path": "./packages/adapters/http-health"
     },
     {
+      "path": "./packages/adapters/items-sql"
+    },
+    {
       "path": "./packages/adapters/local-slm"
     },
     {
@@ -267,6 +270,9 @@
     },
     {
       "path": "./packages/adapters/pqc-node"
+    },
+    {
+      "path": "./packages/adapters/quests-store"
     },
     {
       "path": "./packages/adapters/secrets-env"
@@ -288,6 +294,9 @@
     },
     {
       "path": "./packages/adapters/ubiquiti"
+    },
+    {
+      "path": "./packages/adapters/weather-store"
     },
     {
       "path": "./packages/adapters/webhook-hmac"

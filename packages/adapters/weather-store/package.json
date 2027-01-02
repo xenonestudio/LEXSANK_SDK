@@ -1,0 +1,23 @@
+{
+  "name": "@lexsank/adapter-weather-store",
+  "version": "0.4.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@lexsank/core-canonical": "0.2.0",
+    "@lexsank/core-kernel": "0.2.0",
+    "@lexsank/core-weather-atmosphere": "0.3.2"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  }
+}

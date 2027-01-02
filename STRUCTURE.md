@@ -4,9 +4,9 @@
 # STRUCTURE — LEXSANK_SDK v0.4.0 (Live Index)
 
 - **Tags:** `v0.4.0` (actual), `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
-- **Total paquetes SDK:** 97
+- **Total paquetes SDK:** 104
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
-- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 103 componentes)
+- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 106 componentes)
 
 ## packages/level-0 (6)
 - `@lexsank/core-canonical@0.2.0` — deps: _none_
@@ -83,7 +83,7 @@
 - `@lexsank/core-worker@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-world-frames@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## packages/adapters (26)
+## packages/adapters (29)
 - `@lexsank/adapter-ai-gemini@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-ollama@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-ai-openai-compat@0.3.1` — deps: `@lexsank/core-ai`, `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
@@ -96,12 +96,14 @@
 - `@lexsank/adapter-gnmi@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-http-client@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-time`
 - `@lexsank/adapter-http-health@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-items-sql@0.4.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-items-economy`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-local-slm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-slm`, `@lexsank/core-time`
 - `@lexsank/adapter-local-vlm@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`, `@lexsank/core-vlm`
 - `@lexsank/adapter-mikrotik@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-netflow@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-persistence@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-telemetry`, `@lexsank/core-time`
 - `@lexsank/adapter-pqc-node@0.2.0` — deps: `@lexsank/core-auth`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-quests-store@0.4.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-quests-progression`
 - `@lexsank/adapter-secrets-env@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-sockets-node@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`, `@lexsank/core-transport`
 - `@lexsank/adapter-sockets-web@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`, `@lexsank/core-transport`
@@ -109,6 +111,7 @@
 - `@lexsank/adapter-telemetry-otlp-http@0.3.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-net`, `@lexsank/core-telemetry`, `@lexsank/core-time`
 - `@lexsank/adapter-tinyasr@0.3.2` — deps: `@lexsank/core-asr`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/adapter-ubiquiti@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-control-plane`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/adapter-weather-store@0.4.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-weather-atmosphere`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
 ## packages/level-3 (4)

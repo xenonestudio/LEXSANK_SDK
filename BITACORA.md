@@ -376,3 +376,10 @@
   - `core-weather-atmosphere` (`cd128c3`): `WeatherFrontSimulator`, `interpolateMicroclimate`.
   - `core-vehicles`: `dynamics.ts` (suspensión, curva de par, anti-vuelco, snapshot/digest).
   - `core-gpu`: `scheduler.ts` (`planRenderPasses` DAG + `blendTemporalDenoise`).
+
+## 2027-01-02 — Bloque 2: Adaptadores L2 de Persistencia de Dominio de Juego (`104` paquetes SDK)
+- **Nuevos adaptadores Nivel 2 (`packages/adapters/*`):** SQL parametrizado, aislamiento por `tenant_id`, cero deps externas y `Result<T, E>`:
+  - `@lexsank/adapter-items-sql`: tablas `inventory_items` y `economy_ledger` (append-only, `bigint` en texto).
+  - `@lexsank/adapter-quests-store`: tabla `player_quests` con OCC (`expectedVersion`) y `safeJsonReviver`.
+  - `@lexsank/adapter-weather-store`: tabla `weather_snapshots` versionada por `(tenant_id, zone_id, world_tick)`.
+- **Verificación:** `verify-game-persistence.mjs` (**3/3 PASS contra SQLite real en memoria `node:sqlite`**), `Governance Audit: 104 packages checked | violations=0`, `SBOM: 106 componentes`, `secret:scan: 862 files | findings=0`.
