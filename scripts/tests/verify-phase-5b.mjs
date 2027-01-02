@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import { BoundedHlcClock, FixedClock, formatHlcStamp } from "../../packages/level-0/core-time/dist/index.js";
 import {
+  ChunkedFlowRevisionTracker,
   FlowFieldCache,
   IMPASSABLE_COST,
   buildFlowField,
   computeCinematicSteering,
+  computeFlockingVector,
   createSelectorNode,
   createUtilityNode,
   disposeFlowField,
@@ -91,6 +93,25 @@ const hlc = new BoundedHlcClock("node-5b", clock);
   cache.clear();
   const direct = buildFlowField(3, 3, costs, 99, 100);
   assert.equal(direct.error?.code, "AGENT_AI_INVALID_GRID");
+
+  // Flocking & chunked flow revision tracker
+  const flockVec = computeFlockingVector(
+    { x: 0, z: 0 },
+    [
+      { position: { x: 0.3, z: 0 }, velocity: { x: 0, z: 1 } },
+      { position: { x: 2.0, z: 2.0 }, velocity: { x: 0, z: 1 } }
+    ],
+    4.0,
+    1.0
+  );
+  assert.ok(Math.hypot(flockVec.x, flockVec.z) > 0.99);
+  assert.equal(computeFlockingVector({ x: 0, z: 0 }, [], 4.0, 1.0).x, 0);
+
+  const revs = new ChunkedFlowRevisionTracker();
+  assert.equal(revs.markDirty("c-0-0"), 1);
+  assert.equal(revs.markDirty("c-0-0"), 2);
+  assert.deepEqual(revs.drainDirtyChunks(), ["c-0-0"]);
+  assert.deepEqual(revs.drainDirtyChunks(), []);
 }
 
 // 2. core-vehicles

@@ -6,3 +6,4 @@ export * from "./types.js";
 export * from "./decision-tree.js";
 export * from "./flow-field.js";
 export * from "./cinematic.js";
+export * from "./flocking.js";
