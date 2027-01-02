@@ -1,17 +1,18 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
 <!-- Creado: 2026-12-16 | Editado: 2027-01-01 -->
 
-# LEXSANK_SDK (`v0.4.0` · `101` paquetes SDK)
+# LEXSANK_SDK (`v0.5.0` · `107` paquetes SDK)
 
-**SDK Multiplataforma Modular de Grado Industrial** para arquitectura de dominio pura, persistencia transaccional multi-motor, transporte multiplexado P2P/sockets, seguridad defensiva (PQC/MLS/CARTA), observabilidad, conectividad de IA local y en nube, simulación multiescala, GPU Raytracing/HDR y sistema de diseño reactivo/cinemático (Web & Android).
+**SDK Multiplataforma Modular de Grado Industrial** para arquitectura de dominio pura, persistencia transaccional multi-motor, transporte multiplexado P2P/sockets, seguridad defensiva (PQC/MLS/CARTA), observabilidad, conectividad de IA local y en nube, simulación multiescala, física/crafteo/replay, GPU Raytracing/HDR y sistema de diseño reactivo/cinemático (Web & Android).
 
-- **Tags publicados:** `v0.4.0` (actual), `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
-- **Paquetes del SDK:** **`101` paquetes** (`6` `level-0` + `65` `level-1` + `26` `adapters` + `4` `level-3`) + `6` paquetes de Design System
+- **Tags publicados:** `v0.5.0` (actual), `v0.4.0`, `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
+- **Paquetes del SDK:** **`107` paquetes** (`6` `level-0` + `68` `level-1` + `29` `adapters` + `4` `level-3`) + `6` paquetes de Design System
+- **App demo E2E:** `apps/nexus-demo` (`npm run demo:nexus`)
 - **Vulnerabilidades (`npm audit --audit-level=low`):** `0`
-- **Secret Scan (`npm run secret:scan`):** `836` archivos | `findings=0`
-- **Gobernanza (`audit-governance.mjs`):** `101 packages checked | violations=0`
+- **Secret Scan (`npm run secret:scan`):** `875` archivos | `findings=0`
+- **Gobernanza (`audit-governance.mjs`):** `107 packages checked | violations=0`
 - **Aislamiento verificado (`verify-isolation-matrix.mjs`):** `staticViolations=0 | standalone=97/97 | combos=6/6`
-- **SBOM CycloneDX:** `103` componentes (`.antigravity/sbom.cdx.json`)
+- **SBOM CycloneDX:** `109` componentes (`.antigravity/sbom.cdx.json`)
 
 ---
 
@@ -43,7 +44,7 @@ flowchart TD
 
 ---
 
-## Catálogo de Paquetes (`101` paquetes SDK)
+## Catálogo de Paquetes (`107` paquetes SDK)
 
 ### Nivel 0 — Núcleo Fundacional (`6` paquetes)
 | Paquete | Primitivas clave |
@@ -55,16 +56,16 @@ flowchart TD
 | `@lexsank/core-patterns` | `matchesPattern` y `PatternIndex<T>` (anti-ReDoS) con comodines `*` y `**`. |
 | `@lexsank/core-resilience` | `computeBackoffMs`, `abortableSleep`, `InMemoryIdempotencyStore`, `OutboxRelay`, `SlidingWindowRateLimiter`. |
 
-### Nivel 1 — Dominios Puros (`65` paquetes)
+### Nivel 1 — Dominios Puros (`68` paquetes)
 - **Identidad, acceso y seguridad (14):** `core-auth`, `core-rbac`, `core-access`, `core-policy`, `core-policy-invariant`, `core-control-plane`, `core-security`, `core-audit`, `core-safety`, `core-identity`, `core-signatures`, `core-profile`, `core-identity-media`, `core-face-mapping`.
 - **Datos, esquemas, config e i18n (10):** `core-schema`, `core-transformation`, `core-store`, `core-memory`, `core-relations`, `core-config`, `core-currency`, `core-address`, `core-i18n`, `core-feature-flags`.
 - **Sincronización, transporte, red y grafos (7):** `core-sync`, `core-transport`, `core-net`, `core-net-sync`, `core-p2p`, `core-coordination`, `core-graph`.
 - **Ejecución, resiliencia, observabilidad y testing (9):** `core-resilience-runtime`, `core-scheduler`, `core-worker`, `core-observability`, `core-telemetry`, `core-telemetry-diagnostics`, `core-stream`, `core-notifications`, `core-testing`.
 - **IA, voz/visión, remoto, hardware y GPU (13):** `core-ai`, `core-intelligence`, `core-eval`, `core-layout`, `core-hardware`, `core-hw-router`, `core-gpu` (con RT BVH `BLAS`/`TLAS` y post-procesado HDR), `core-opt`, `core-asr`, `core-slm`, `core-vlm`, `core-mcp`, `core-ssh`.
-- **Simulación multiescala, mundos, narrativa y economía (12):** `core-world-frames`, `core-global-state`, `core-entities-characters`, `core-agent-ai`, `core-vehicles`, `core-weather-atmosphere`, `core-cinematics-camera`, `core-items-economy`, `core-loot-requirements`, `core-quests-progression`, `core-events-achievements`, `core-dialogue-narrative`.
+- **Simulación multiescala, mundos, narrativa y economía (15):** `core-world-frames`, `core-global-state`, `core-entities-characters`, `core-agent-ai`, `core-vehicles`, `core-weather-atmosphere`, `core-cinematics-camera`, `core-items-economy`, `core-loot-requirements`, `core-quests-progression`, `core-events-achievements`, `core-dialogue-narrative`, `core-physics-fixed`, `core-crafting`, `core-replay`.
 
-### Nivel 2 — Adaptadores y Puentes (`26` paquetes)
-- **Persistencia y almacenamiento:** `adapter-persistence`, `adapter-storage-indexeddb`.
+### Nivel 2 — Adaptadores y Puentes (`29` paquetes)
+- **Persistencia y almacenamiento:** `adapter-persistence`, `adapter-storage-indexeddb`, `adapter-items-sql`, `adapter-quests-store`, `adapter-weather-store`.
 - **Red, sockets, HTTP y telemetría de red:** `adapter-sockets-web`, `adapter-sockets-node`, `adapter-http-client`, `adapter-http-health`, `adapter-webhook-hmac`, `adapter-mikrotik`, `adapter-ubiquiti`, `adapter-netflow`, `adapter-gnmi`.
 - **IA (nube y local):** `adapter-ai-gemini`, `adapter-ai-ollama`, `adapter-ai-openai-compat`, `adapter-tinyasr`, `adapter-local-slm`, `adapter-local-vlm`.
 - **GPU (compute y raytracing):** `adapter-gpu-webgpu`, `adapter-gpu-vulkan`, `adapter-gpu-metal`, `adapter-gpu-cuda`.

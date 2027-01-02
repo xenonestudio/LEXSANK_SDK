@@ -2,18 +2,18 @@ LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 Creado: 2026-12-15 | Editado: 2027-01-01
 
 ========================================================================
-LEXSANK_SDK v0.4.0 (101 paquetes SDK) — Monorepo SDK Modular, Seguridad, IA, Simulación y Design System
+LEXSANK_SDK v0.5.0 (107 paquetes SDK) — Monorepo SDK Modular, Seguridad, IA, Simulación y Design System
 ========================================================================
 
-1. ALCANCE Y ESTADO ACTUAL (TAG: v0.4.0)
+1. ALCANCE Y ESTADO ACTUAL (TAG: v0.5.0)
 ----------------------------------------
-Monorepo modular en TypeScript estricto (ESM, composite: true) compuesto por **101 paquetes SDK**
-(6 `level-0` + 65 `level-1` + 26 `adapters` + 4 `level-3`) + 6 paquetes de Design System, con **0 dependencias externas**
+Monorepo modular en TypeScript estricto (ESM, composite: true) compuesto por **107 paquetes SDK**
+(6 `level-0` + 68 `level-1` + 29 `adapters` + 4 `level-3`) + `apps/nexus-demo` + 6 paquetes de Design System, con **0 dependencias externas**
 y **0 imports `node:*`** en todas las capas puras (`level-0` y `level-1`):
 
 - Nivel 0 (`packages/level-0/*`, 6 paquetes):
   `core-canonical`, `core-time`, `core-kernel`, `core-crypto`, `core-patterns`, `core-resilience`.
-- Nivel 1 (`packages/level-1/*`, 65 paquetes):
+- Nivel 1 (`packages/level-1/*`, 68 paquetes):
   - Identidad/Seguridad/Políticas (14): `core-auth`, `core-rbac`, `core-access`, `core-policy`, `core-policy-invariant`,
     `core-control-plane`, `core-security`, `core-audit`, `core-safety`, `core-identity`, `core-signatures`,
     `core-profile`, `core-identity-media`, `core-face-mapping`.
@@ -25,11 +25,12 @@ y **0 imports `node:*`** en todas las capas puras (`level-0` y `level-1`):
   - IA/Voz/Visión/Remoto/Hardware/GPU (13): `core-ai`, `core-intelligence`, `core-eval`, `core-layout`,
     `core-hardware`, `core-hw-router`, `core-gpu` (RT BVH + HDR post-processing), `core-opt`, `core-asr`, `core-slm`,
     `core-vlm`, `core-mcp`, `core-ssh`.
-  - Simulación/Mundos/Narrativa/Economía (12): `core-world-frames`, `core-global-state`, `core-entities-characters`,
+  - Simulación/Mundos/Narrativa/Economía (15): `core-world-frames`, `core-global-state`, `core-entities-characters`,
     `core-agent-ai`, `core-vehicles`, `core-weather-atmosphere`, `core-cinematics-camera`, `core-items-economy`,
-    `core-loot-requirements`, `core-quests-progression`, `core-events-achievements`, `core-dialogue-narrative`.
-- Nivel 2 (`packages/adapters/*`, 26 adaptadores):
-  `adapter-persistence`, `adapter-sockets-web`, `adapter-sockets-node`, `app-shell`, `adapter-pqc-node`,
+    `core-loot-requirements`, `core-quests-progression`, `core-events-achievements`, `core-dialogue-narrative`,
+    `core-physics-fixed`, `core-crafting`, `core-replay`.
+- Nivel 2 (`packages/adapters/*`, 29 adaptadores):
+  `adapter-persistence`, `adapter-items-sql`, `adapter-quests-store`, `adapter-weather-store`, `adapter-sockets-web`, `adapter-sockets-node`, `app-shell`, `adapter-pqc-node`,
   `adapter-custody-adaptive`, `adapter-gpu-webgpu`, `adapter-gpu-vulkan`, `adapter-gpu-metal`, `adapter-gpu-cuda`,
   `adapter-telemetry-otlp-http`, `adapter-storage-indexeddb`, `adapter-ai-gemini`, `adapter-ai-ollama`,
   `adapter-ai-openai-compat`, `adapter-tinyasr`, `adapter-local-slm`, `adapter-local-vlm`, `adapter-mikrotik`,
@@ -57,7 +58,9 @@ y **0 imports `node:*`** en todas las capas puras (`level-0` y `level-1`):
   npm run verify:all
 - Suites del Design System, benchmarks y regresión visual:
   npm run test
-- Release check y SBOM CycloneDX (103 componentes):
+- App demo E2E (4 raíces L3 + SQLite real):
+  npm run demo:nexus
+- Release check y SBOM CycloneDX (109 componentes):
   npm run release:check
   npm run sbom
 - Benchmark de rendimiento con --expose-gc:
@@ -76,4 +79,4 @@ Para adaptadores de despliegue (definir solo en entorno local/producción, nunca
 - `BITACORA.md` (registro de decisiones y releases)
 - `.github/PULL_REQUEST_TEMPLATE.md` (CLs pequeños, `[blocking]`/`[suggestion]`/`[nit]`, revisión IA)
 - `.github/workflows/ci-slsa.yml`, `.github/workflows/sast-codeql.yml`, `.github/workflows/ci-quality-gates.yml`
-- Tags publicados: `v0.3.0`, `v0.3.1`, `v0.3.2`, `v0.3.3`, `v0.4.0`
+- Tags publicados: `v0.3.0`, `v0.3.1`, `v0.3.2`, `v0.3.3`, `v0.4.0`, `v0.5.0`
