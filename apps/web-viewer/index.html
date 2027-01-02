@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
+<!-- Creado: 2027-01-02 | Editado: 2027-01-02 -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEXSANK_SDK — Visor Interactivo de Simulación</title>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --surface: #141821;
+      --border: #252b3b;
+      --text: #e6ebf5;
+      --muted: #8b96ad;
+      --accent: #4c8dff;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 600; font-size: 15px; letter-spacing: 0.02em; }
+    .brand span { color: var(--accent); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      background: #1c2230;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    main { position: relative; overflow: hidden; display: grid; place-items: center; padding: 16px; }
+    canvas {
+      width: 100%;
+      max-width: 1120px;
+      height: 620px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f131b;
+      cursor: crosshair;
+    }
+    .hud {
+      position: absolute;
+      top: 28px;
+      left: 28px;
+      background: rgba(20, 24, 33, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      pointer-events: none;
+    }
+    .hint { color: var(--muted); margin-top: 4px; font-family: system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">LEXSANK_SDK <span>Visor Web v0.5.1</span></div>
+    <div class="controls">
+      <button id="w-clear" class="active">CLEAR</button>
+      <button id="w-rain">RAIN</button>
+      <button id="w-storm">THUNDERSTORM</button>
+      <button id="toggle-vectors" class="active">Flow Field</button>
+      <button id="toggle-ray" class="active">Raycast</button>
+      <button id="reset-agents">Reiniciar NPCs</button>
+    </div>
+  </header>
+  <main>
+    <canvas id="sim" width="1120" height="620"></canvas>
+    <div class="hud" id="hud">
+      FPS: <strong id="fps">60</strong> | Agentes: <strong id="count">36</strong><br />
+      Clima: <strong id="weather">CLEAR</strong> | Raycast: <strong id="ray">miss</strong><br />
+      Sol: <strong id="sun">NOON</strong> | Thermal: <strong id="thermal">nominal</strong>
+      <div class="hint">Haz clic en el lienzo para mover el objetivo del Flow Field.</div>
+    </div>
+  </main>
+  <script>
+    const canvas = document.getElementById("sim");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const CELL = 40;
+    const COLS = Math.floor(W / CELL);
+    const ROWS = Math.floor(H / CELL);
+
+    const state = {
+      goal: { x: W * 0.72, y: H * 0.5 },
+      weather: "CLEAR",
+      showVectors: true,
+      showRay: true,
+      t: 0,
+      agents: [],
+      drops: Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 6 + Math.random() * 6 })),
+      obstacles: [
+        { x: 380, y: 180, w: 90, h: 200 },
+        { x: 640, y: 120, w: 110, h: 90 },
+        { x: 620, y: 380, w: 130, h: 90 }
+      ]
+    };
+
+    function resetAgents() {
+      state.agents = Array.from({ length: 36 }, (_, i) => ({
+        x: 70 + (i % 6) * 28,
+        y: 190 + Math.floor(i / 6) * 32,
+        vx: 0,
+        vy: 0
+      }));
+    }
+    resetAgents();
+
+    function inObstacle(x, y, pad = 10) {
+      return state.obstacles.some((o) => x >= o.x - pad && x <= o.x + o.w + pad && y >= o.y - pad && y <= o.y + o.h + pad);
+    }
+
+    function raycastAABB(ox, oy, dx, dy, box) {
+      let tMin = 0, tMax = 1e9;
+      const axes = [[ox, dx, box.x, box.x + box.w], [oy, dy, box.y, box.y + box.h]];
+      for (const [o, d, bMin, bMax] of axes) {
+        if (Math.abs(d) < 1e-6) {
+          if (o < bMin || o > bMax) return null;
+        } else {
+          let t1 = (bMin - o) / d, t2 = (bMax - o) / d;
+          if (t1 > t2) [t1, t2] = [t2, t1];
+          tMin = Math.max(tMin, t1);
+          tMax = Math.min(tMax, t2);
+          if (tMin > tMax) return null;
+        }
+      }
+      return tMin;
+    }
+
+    function flowAt(x, y) {
+      let dx = state.goal.x - x, dy = state.goal.y - y;
+      const dist = Math.hypot(dx, dy) || 1;
+      dx /= dist; dy /= dist;
+      for (const o of state.obstacles) {
+        const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+        const rx = x - cx, ry = y - cy;
+        const d = Math.hypot(rx, ry);
+        const rad = Math.max(o.w, o.h) * 0.78;
+        if (d < rad && d > 1) {
+          const push = (rad - d) / rad;
+          dx += (rx / d) * push * 2.1;
+          dy += (ry / d) * push * 2.1;
+        }
+      }
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: dx / len, y: dy / len };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const r = canvas.getBoundingClientRect();
+      state.goal.x = ((e.clientX - r.left) / r.width) * W;
+      state.goal.y = ((e.clientY - r.top) / r.height) * H;
+    });
+
+    const weatherBtns = ["CLEAR", "RAIN", "THUNDERSTORM"];
+    for (const w of weatherBtns) {
+      document.getElementById("w-" + (w === "CLEAR" ? "clear" : w === "RAIN" ? "rain" : "storm")).onclick = () => {
+        state.weather = w;
+        document.getElementById("weather").textContent = w;
+        for (const id of ["w-clear", "w-rain", "w-storm"]) document.getElementById(id).classList.remove("active");
+        document.getElementById("w-" + (w === "CLEAR" ? "clear" : w === "RAIN" ? "rain" : "storm")).classList.add("active");
+      };
+    }
+    document.getElementById("toggle-vectors").onclick = (e) => { state.showVectors = !state.showVectors; e.target.classList.toggle("active"); };
+    document.getElementById("toggle-ray").onclick = (e) => { state.showRay = !state.showRay; e.target.classList.toggle("active"); };
+    document.getElementById("reset-agents").onclick = resetAgents;
+
+    let last = performance.now(), fpsAcc = 0, fpsFrames = 0;
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      state.t += dt;
+      fpsAcc += dt; fpsFrames++;
+      if (fpsAcc >= 0.4) {
+        document.getElementById("fps").textContent = String(Math.round(fpsFrames / fpsAcc));
+        fpsAcc = 0; fpsFrames = 0;
+      }
+
+      // Day/night subtle tint
+      const sunPhase = (Math.sin(state.t * 0.25) + 1) / 2;
+      document.getElementById("sun").textContent = sunPhase > 0.7 ? "NOON" : sunPhase > 0.35 ? "DUSK" : "NIGHT";
+      ctx.fillStyle = `rgb(${Math.round(10 + sunPhase * 12)}, ${Math.round(13 + sunPhase * 14)}, ${Math.round(20 + sunPhase * 18)})`;
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid & flow field vectors
+      if (state.showVectors) {
+        ctx.strokeStyle = "rgba(76, 141, 255, 0.24)";
+        ctx.lineWidth = 1;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const px = c * CELL + CELL / 2, py = r * CELL + CELL / 2;
+            if (inObstacle(px, py, 2)) continue;
+            const v = flowAt(px, py);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px + v.x * 14, py + v.y * 14);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Bezier cinematic camera path preview
+      const p0 = { x: 80, y: 530 }, p1 = { x: 340, y: 80 }, p2 = { x: 760, y: 560 }, p3 = { x: 1030, y: 120 };
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const u = (Math.sin(state.t * 0.45) + 1) / 2;
+      const iu = 1 - u;
+      const camX = iu*iu*iu*p0.x + 3*iu*iu*u*p1.x + 3*iu*u*u*p2.x + u*u*u*p3.x;
+      const camY = iu*iu*iu*p0.y + 3*iu*iu*u*p1.y + 3*iu*u*u*p2.y + u*u*u*p3.y;
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(camX, camY, 6, 0, Math.PI * 2); ctx.fill();
+
+      // Obstacles
+      for (const o of state.obstacles) {
+        ctx.fillStyle = "#1d2433";
+        ctx.strokeStyle = "#364159";
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+      }
+
+      // Raycast from cinematic camera to goal
+      let rayHitText = "miss";
+      if (state.showRay) {
+        const dx = state.goal.x - camX, dy = state.goal.y - camY;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = dx / len, ny = dy / len;
+        let best = len;
+        for (const o of state.obstacles) {
+          const hit = raycastAABB(camX, camY, nx, ny, o);
+          if (hit !== null && hit < best) { best = hit; rayHitText = `hit @ ${Math.round(hit)}px`; }
+        }
+        ctx.strokeStyle = rayHitText === "miss" ? "#22c55e" : "#ef4444";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(camX, camY);
+        ctx.lineTo(camX + nx * best, camY + ny * best);
+        ctx.stroke();
+      }
+      document.getElementById("ray").textContent = rayHitText;
+
+      // Goal beacon
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(state.goal.x, state.goal.y, 12 + Math.sin(state.t * 4) * 3, 0, Math.PI * 2); ctx.stroke();
+
+      // Agents (flow field + flocking separation)
+      for (let i = 0; i < state.agents.length; i++) {
+        const a = state.agents[i];
+        const f = flowAt(a.x, a.y);
+        let sx = 0, sy = 0;
+        for (let j = 0; j < state.agents.length; j++) {
+          if (i === j) continue;
+          const b = state.agents[j];
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.1 && d < 26) { sx += (dx / d) * ((26 - d) / 26); sy += (dy / d) * ((26 - d) / 26); }
+        }
+        a.vx += (f.x * 115 + sx * 130 - a.vx) * Math.min(1, dt * 6);
+        a.vy += (f.y * 115 + sy * 130 - a.vy) * Math.min(1, dt * 6);
+        const nx = a.x + a.vx * dt, ny = a.y + a.vy * dt;
+        if (!inObstacle(nx, ny, 8)) { a.x = Math.max(10, Math.min(W - 10, nx)); a.y = Math.max(10, Math.min(H - 10, ny)); }
+        ctx.fillStyle = "#4c8dff";
+        ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Weather particles
+      if (state.weather === "RAIN" || state.weather === "THUNDERSTORM") {
+        ctx.strokeStyle = state.weather === "THUNDERSTORM" ? "rgba(180,210,255,0.55)" : "rgba(140,185,255,0.38)";
+        ctx.lineWidth = 1;
+        for (const d of state.drops) {
+          d.y += d.s * (state.weather === "THUNDERSTORM" ? 1.8 : 1.0);
+          d.x -= state.weather === "THUNDERSTORM" ? 2.4 : 0.8;
+          if (d.y > H) { d.y = -10; d.x = Math.random() * W; }
+          if (d.x < 0) d.x = W;
+          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 4, d.y + 12); ctx.stroke();
+        }
+        if (state.weather === "THUNDERSTORM" && Math.random() < 0.015) {
+          ctx.fillStyle = "rgba(220,235,255,0.18)";
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
