@@ -1,12 +1,12 @@
 <!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
 <!-- Creado: 2026-12-15 | Editado: 2027-01-01 -->
 
-# STRUCTURE — LEXSANK_SDK v0.4.0 (Live Index)
+# STRUCTURE — LEXSANK_SDK v0.5.0 (Live Index)
 
-- **Tags:** `v0.4.0` (actual), `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
-- **Total paquetes SDK:** 104
+- **Tags:** `v0.5.0` (actual), `v0.4.0`, `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
+- **Total paquetes SDK:** 107
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
-- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 106 componentes)
+- **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 109 componentes)
 
 ## packages/level-0 (6)
 - `@lexsank/core-canonical@0.2.0` — deps: _none_
@@ -16,7 +16,7 @@
 - `@lexsank/core-resilience@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-time@0.2.0` — deps: _none_
 
-## packages/level-1 (65)
+## packages/level-1 (68)
 - `@lexsank/core-access@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-address@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-agent-ai@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
@@ -28,6 +28,7 @@
 - `@lexsank/core-config@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-control-plane@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-coordination@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
+- `@lexsank/core-crafting@0.5.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-currency@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-resilience`
 - `@lexsank/core-dialogue-narrative@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-entities-characters@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
@@ -55,12 +56,14 @@
 - `@lexsank/core-observability@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-opt@0.2.0` — deps: `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-p2p@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
+- `@lexsank/core-physics-fixed@0.5.0` — deps: `@lexsank/core-kernel`
 - `@lexsank/core-policy@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-policy-invariant@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-profile@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-quests-progression@0.3.2` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-rbac@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-patterns`, `@lexsank/core-time`
 - `@lexsank/core-relations@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`
+- `@lexsank/core-replay@0.5.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`
 - `@lexsank/core-resilience-runtime@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`
 - `@lexsank/core-safety@0.3.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/core-scheduler@0.2.0` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-resilience`, `@lexsank/core-time`

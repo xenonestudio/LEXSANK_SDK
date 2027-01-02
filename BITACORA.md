@@ -383,3 +383,11 @@
   - `@lexsank/adapter-quests-store`: tabla `player_quests` con OCC (`expectedVersion`) y `safeJsonReviver`.
   - `@lexsank/adapter-weather-store`: tabla `weather_snapshots` versionada por `(tenant_id, zone_id, world_tick)`.
 - **Verificación:** `verify-game-persistence.mjs` (**3/3 PASS contra SQLite real en memoria `node:sqlite`**), `Governance Audit: 104 packages checked | violations=0`, `SBOM: 106 componentes`, `secret:scan: 862 files | findings=0`.
+
+## 2027-01-02 — Bloques 3 y 4 + Release `v0.5.0` (`107` paquetes SDK)
+- **Bloque 3 (`4041d67`):** `apps/nexus-demo` (`@lexsank/nexus-demo`, `npm run demo:nexus`) integrando las 4 raíces L3 (`nexus-gpu-orchestrator`, `nexus-world-runtime`, `nexus-rpg-runtime`, `nexus-ai-edge-runtime`) y 4 adaptadores L2 (`items-sql`, `quests-store`, `weather-store` sobre SQLite real, `gpu-metal`).
+- **Bloque 4 (nuevos módulos L1 `v0.5.0`):**
+  - `@lexsank/core-physics-fixed`: `aabbOverlaps`, `sphereOverlaps`, `raycastAabbFp` (punto fijo determinista).
+  - `@lexsank/core-crafting`: `CraftingQueue` con validación de recetas, consumo atómico y cola temporal por `ClockProvider`.
+  - `@lexsank/core-replay`: `ReplayRecorder` y `verifyReplayChain` (cadena de hashes SHA-256 + `timingSafeEqualHex`).
+- **Verificación:** `verify-block4.mjs` (**3/3 PASS**), `Governance Audit: 107 packages checked | violations=0`, `SBOM: 109 componentes`, `secret:scan: 875 files | findings=0`.

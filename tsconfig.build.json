@@ -53,6 +53,9 @@
       "path": "./packages/level-1/core-coordination"
     },
     {
+      "path": "./packages/level-1/core-crafting"
+    },
+    {
       "path": "./packages/level-1/core-currency"
     },
     {
@@ -134,6 +137,9 @@
       "path": "./packages/level-1/core-p2p"
     },
     {
+      "path": "./packages/level-1/core-physics-fixed"
+    },
+    {
       "path": "./packages/level-1/core-policy"
     },
     {
@@ -150,6 +156,9 @@
     },
     {
       "path": "./packages/level-1/core-relations"
+    },
+    {
+      "path": "./packages/level-1/core-replay"
     },
     {
       "path": "./packages/level-1/core-resilience-runtime"
