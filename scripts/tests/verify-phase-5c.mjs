@@ -42,7 +42,11 @@ import {
   TemporalEventScheduler
 } from "../../packages/level-1/core-events-achievements/dist/index.js";
 import {
+  MAX_SUBTREE_DEPTH,
+  SubtreeCallStack,
+  applyVariableMutations,
   evaluateConditionAst,
+  resolveSemanticTransition,
   selectDialogueChoice
 } from "../../packages/level-1/core-dialogue-narrative/dist/index.js";
 import {
@@ -278,6 +282,46 @@ const hlc = new BoundedHlcClock("node-5c", clock);
   };
   assert.equal(selectDialogueChoice(graph, "n1", "c1", { local: { topic: "quest:intro" }, global: { reputation: 20 } }, ctx).value?.nodeId, "n2");
   assert.equal(selectDialogueChoice(graph, "n1", "c1", { local: { topic: "other" }, global: { reputation: 20 } }, ctx).error?.code, "INVALID_CHOICE");
+
+  // Variable mutations, semantic intent fallback, subtree call stack
+  const mutated = applyVariableMutations({ local: { count: 1, flag: false }, globalPatches: [] }, [
+    { scope: "local", key: "count", op: "increment", value: 2 },
+    { scope: "local", key: "flag", op: "toggle" },
+    { scope: "global", key: "trust", op: "increment", value: 5 }
+  ]);
+  assert.equal(mutated.ok && mutated.value.local.count === 3 && mutated.value.local.flag === true && mutated.value.globalPatches.length === 1, true);
+  assert.equal(applyVariableMutations({ local: {}, globalPatches: [] }, [{ scope: "local", key: "__proto__", op: "set", value: 1 }]).error?.code, "GRAPH_INVALID");
+
+  const semHit = await resolveSemanticTransition({
+    sessionId: "s1",
+    nodeId: "n1",
+    rawInput: "my token is secret",
+    locale: "es",
+    allowedRoutes: { negotiate: "n-deal", attack: "n-fight" },
+    confidenceThresholdFixed: 7000,
+    fallbackNodeId: "n-fallback",
+    port: { resolveIntent: async () => ({ ok: true, value: [{ intentId: "negotiate", confidenceFixed: 8500 }] }) },
+    ctx
+  });
+  assert.equal(semHit.ok && semHit.value.nextNodeId === "n-deal" && semHit.value.usedFallback === false, true);
+
+  const semLow = await resolveSemanticTransition({
+    sessionId: "s1",
+    nodeId: "n1",
+    rawInput: "hm",
+    locale: "es",
+    allowedRoutes: { negotiate: "n-deal" },
+    confidenceThresholdFixed: 7000,
+    fallbackNodeId: "n-fallback",
+    port: { resolveIntent: async () => ({ ok: true, value: [{ intentId: "negotiate", confidenceFixed: 4000 }] }) },
+    ctx
+  });
+  assert.equal(semLow.ok && semLow.value.nextNodeId === "n-fallback" && semLow.value.usedFallback === true, true);
+
+  const sub = new SubtreeCallStack();
+  for (let i = 0; i < MAX_SUBTREE_DEPTH; i++) assert.equal(sub.push(`g${i}`, `r${i}`).ok, true);
+  assert.equal(sub.push("overflow", "r").error?.code, "GRAPH_INVALID");
+  assert.equal(sub.pop()?.graphId, `g${MAX_SUBTREE_DEPTH - 1}`);
 }
 
 // 6. core-telemetry-diagnostics
