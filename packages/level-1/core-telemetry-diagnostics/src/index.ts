@@ -130,3 +130,5 @@ export class TelemetryDiagnosticsService {
     this.ring.dispose();
   }
 }
+
+export * from "./tracer.js";

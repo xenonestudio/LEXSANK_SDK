@@ -50,7 +50,9 @@ import {
   selectDialogueChoice
 } from "../../packages/level-1/core-dialogue-narrative/dist/index.js";
 import {
+  DiagnosticSpanTracer,
   TelemetryDiagnosticsService,
+  detectThresholdAnomaly,
   evaluateSlo
 } from "../../packages/level-1/core-telemetry-diagnostics/dist/index.js";
 
@@ -333,6 +335,16 @@ const hlc = new BoundedHlcClock("node-5c", clock);
   assert.equal(report.overallStatus, "healthy");
   assert.equal(report.digestHex.length, 64);
   svc.dispose();
+
+  // Span tracer & anomaly detector
+  const tracer = new DiagnosticSpanTracer(hlc, clock);
+  const s = tracer.startSpan("trace-1", "db.query", undefined, { token: "secret-xyz" });
+  assert.equal(s.ok && s.value.attributes.token === "[REDACTED]", true);
+  assert.equal(tracer.endSpan(s.value.spanId, "ok").ok, true);
+  assert.equal(tracer.drainCompleted().length, 1);
+
+  assert.equal(detectThresholdAnomaly({ componentId: "gpu", metricName: "temp", observedFixed: 6000, expectedFixed: 5000, warnDeltaFixed: 2000, criticalDeltaFixed: 4000, detectedAtMs: 100 }), null);
+  assert.equal(detectThresholdAnomaly({ componentId: "gpu", metricName: "temp", observedFixed: 9500, expectedFixed: 5000, warnDeltaFixed: 2000, criticalDeltaFixed: 4000, detectedAtMs: 100 })?.severity, "critical");
 }
 
 console.log("PASS: phase-5c RPG/economy/narrative/diagnostics packages (6/6 verification groups)");
