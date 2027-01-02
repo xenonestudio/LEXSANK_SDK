@@ -4,3 +4,7 @@
 export * from "./errors.js";
 export * from "./types.js";
 export * from "./engine.js";
+export * from "./inventory.js";
+export * from "./health.js";
+export * from "./physics.js";
+export * from "./pricing.js";

@@ -5,9 +5,16 @@ import assert from "node:assert/strict";
 import { BoundedHlcClock, FixedClock, formatHlcStamp } from "../../packages/level-0/core-time/dist/index.js";
 import {
   EconomyLedgerEngine,
+  InventoryContainer,
   SCALE,
+  applyDamageFp,
   applyDurabilityWear,
+  applyHealFp,
+  computeDensityFp,
   computeDynamicValueMinor,
+  computeMarketPriceMinor,
+  computeStaticFrictionFp,
+  doesItemFloat,
   repairItem
 } from "../../packages/level-1/core-items-economy/dist/index.js";
 import {
@@ -63,6 +70,48 @@ const hlc = new BoundedHlcClock("node-5c", clock);
   assert.equal(ledger.getBalance("alice", "gold"), 300n);
   assert.equal(ledger.getBalance("bob", "gold"), 200n);
   assert.equal((await ledger.transfer("tx2", "alice", "bob", "gold", 999n, "idem-tx2")).error?.code, "LEDGER_INSUFFICIENT_FUNDS");
+
+  // InventoryContainer: stacking, split, weight cap, equip, transfer rollback
+  const potionDef = { ...def, itemId: "potion", maxStack: 5, physics: { massGrams: 100, volumeCm3: 200, frictionFp: 3000, buoyancyFp: 500 } };
+  const bag = new InventoryContainer({ containerId: "bag-1", maxSlots: 2, maxMassGrams: 600 });
+  const chest = new InventoryContainer({ containerId: "chest-1", maxSlots: 1, maxMassGrams: 150 });
+  bag.registerDefinition(potionDef);
+  assert.equal(bag.addItem({ instanceId: "p1", itemId: "potion", quantity: 3, durabilityFp: SCALE, healthFp: SCALE }).ok, true);
+  assert.equal(bag.addItem({ instanceId: "p2", itemId: "potion", quantity: 2, durabilityFp: SCALE, healthFp: SCALE }).value?.quantity, 5);
+  assert.equal(bag.getSlotCount(), 1);
+  assert.equal(bag.addItem({ instanceId: "p3", itemId: "potion", quantity: 2, durabilityFp: SCALE, healthFp: SCALE }).error?.code, "OVER_WEIGHT_LIMIT");
+  const split = bag.splitStack("p1", 2, "p-split");
+  assert.equal(split.ok && split.value.quantity === 2 && bag.getItem("p1")?.quantity === 3, true);
+  assert.equal(bag.equip("belt", "p-split").ok, true);
+  assert.equal(bag.equip("belt", "p1").error?.code, "EQUIPMENT_SLOT_OCCUPIED");
+  assert.equal(bag.transferTo(chest, "p1", 2).error?.code, "OVER_WEIGHT_LIMIT"); // rolls back
+  assert.equal(bag.getItem("p1")?.quantity, 3);
+  assert.equal(bag.transferTo(chest, "p1", 1).ok, true);
+  assert.equal(chest.getTotalMassGrams(), 100);
+
+  // Health engine
+  const dmg = applyDamageFp({ currentFp: SCALE, maxFp: SCALE }, 5000, 2000); // 4000 effective -> 6000 left
+  assert.equal(dmg.ok && dmg.value.pool.currentFp === 6000 && dmg.value.state === "wounded", true);
+  const fatal = applyDamageFp(dmg.value.pool, 10000, 0);
+  assert.equal(fatal.ok && fatal.value.state === "destroyed", true);
+  assert.equal(applyHealFp(fatal.value.pool, 1000).error?.code, "HEALTH_DEAD");
+  assert.equal(applyHealFp(fatal.value.pool, 1000, true).value?.state, "critical");
+
+  // Physics helpers
+  assert.equal(computeDensityFp(potionDef.physics), 5000);
+  assert.equal(doesItemFloat(potionDef.physics), true);
+  assert.equal(doesItemFloat(def.physics), false);
+  assert.equal(computeStaticFrictionFp(def.physics, 5000), 2000);
+
+  // Pricing engine (bigint exact)
+  const price = computeMarketPriceMinor({ ...inst, quantity: 2 }, def, {
+    rarity: "rare", // 1.75x
+    supplyDemandFp: 12_000, // 1.2x
+    merchantDiscountFp: 1_000, // -10%
+    taxRateFp: 1_000 // +10%
+  });
+  assert.equal(price.conditionAdjustedMinor, 2000n);
+  assert.equal(price.totalMinor, 4158n); // 2000 * 1.75 * 1.2 * 0.9 * 1.1
 }
 
 // 2. core-loot-requirements
