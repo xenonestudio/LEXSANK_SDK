@@ -36,6 +36,9 @@ import {
 } from "../../packages/level-1/core-quests-progression/dist/index.js";
 import {
   AchievementUnlockLedger,
+  DynamicEventEngine,
+  GlobalEventCoordinator,
+  StreakAchievementTracker,
   TemporalEventScheduler
 } from "../../packages/level-1/core-events-achievements/dist/index.js";
 import {
@@ -236,6 +239,27 @@ const hlc = new BoundedHlcClock("node-5c", clock);
   assert.equal(rec.receiptDigestHex.length, 64);
   assert.equal(ledger.equipTitle("p1", "hero", "ach-1").ok, true);
   assert.equal(ledger.getEquippedTitle("p1"), "hero");
+
+  // DynamicEventEngine, GlobalEventCoordinator (OCC + idempotency), StreakAchievementTracker
+  const dyn = new DynamicEventEngine(clock, 10, 1000);
+  dyn.register({ ...def, scope: "dynamic" });
+  assert.equal(dyn.evaluateTopic("p1", "world:eclipse:peak").length, 1);
+
+  const gec = new GlobalEventCoordinator(hlc, clock);
+  await gec.registerEvent("g-boss", 100);
+  assert.equal((await gec.applyDelta("g-boss", 60, 1, "d1")).error?.code, "OCC_CONFLICT");
+  const d1 = await gec.applyDelta("g-boss", 60, 0, "d1");
+  assert.equal(d1.ok && d1.value.progress === 60 && d1.value.version === 1, true);
+  assert.equal((await gec.applyDelta("g-boss", 60, 0, "d1")).value?.version, 1); // idempotent
+  const d2 = await gec.applyDelta("g-boss", 50, 1, "d2");
+  assert.equal(d2.ok && d2.value.completed === true && d2.value.progress === 100, true);
+  assert.equal((await gec.applyDelta("g-boss", 10, 2, "d3")).error?.code, "EVENT_TERMINAL_STATE");
+
+  const streaks = new StreakAchievementTracker();
+  assert.equal(streaks.recordAndEvaluate("p1", "headshot", 1000, 5000, 3).unlocked, false);
+  assert.equal(streaks.recordAndEvaluate("p1", "headshot", 2000, 5000, 3).unlocked, false);
+  assert.equal(streaks.recordAndEvaluate("p1", "headshot", 3000, 5000, 3).unlocked, true);
+  assert.equal(streaks.recordAndEvaluate("p1", "headshot", 10000, 5000, 3).countInWindow, 1);
 }
 
 // 5. core-dialogue-narrative
