@@ -18,7 +18,10 @@ import {
   repairItem
 } from "../../packages/level-1/core-items-economy/dist/index.js";
 import {
+  computeSoftPityBoostBps,
+  evaluateExtendedRequirementAst,
   evaluateRequirementAst,
+  rollAffixesDeterministic,
   rollLootDeterministic
 } from "../../packages/level-1/core-loot-requirements/dist/index.js";
 import {
@@ -140,6 +143,38 @@ const hlc = new BoundedHlcClock("node-5c", clock);
   };
   assert.equal(evaluateRequirementAst(ast, { level: 12, tags: [], factionStandings: { guild: 60 } }).value, true);
   assert.equal(evaluateRequirementAst(ast, { level: 5, tags: [], factionStandings: { guild: 60 } }).value, false);
+
+  // Soft pity, affixes (unique group), and extended requirement AST
+  assert.equal(computeSoftPityBoostBps(5, 5, 250), 250);
+  assert.equal(computeSoftPityBoostBps(4, 5, 250), 0);
+  const affixes = await rollAffixesDeterministic(
+    "affix-seed-1",
+    [
+      { affixId: "fire_dmg", group: "element", weight: 50, minTier: 1, maxTier: 3 },
+      { affixId: "ice_dmg", group: "element", weight: 50, minTier: 1, maxTier: 3 },
+      { affixId: "swift", group: "speed", weight: 100, minTier: 1, maxTier: 2 }
+    ],
+    3
+  );
+  assert.equal(affixes.ok && affixes.value.length === 2, true); // only 2 distinct groups
+
+  const extAst = {
+    kind: "all",
+    children: [
+      { kind: "archetype", allowed: ["mage", "paladin"] },
+      { kind: "attribute", key: "str", op: "gte", value: 15 },
+      { kind: "item_condition", minDurabilityFp: 2000 },
+      { kind: "hlc_window", notBeforeMs: 1000, notAfterMs: 5000 }
+    ]
+  };
+  assert.equal(
+    evaluateExtendedRequirementAst(extAst, { level: 10, archetype: "paladin", attributes: { str: 18 }, itemDurabilityFp: 5000, nowMs: 2500 }).value,
+    true
+  );
+  assert.equal(
+    evaluateExtendedRequirementAst(extAst, { level: 10, archetype: "paladin", attributes: { str: 18 }, itemDurabilityFp: 0, nowMs: 2500 }).value,
+    false
+  );
 }
 
 // 3. core-quests-progression
