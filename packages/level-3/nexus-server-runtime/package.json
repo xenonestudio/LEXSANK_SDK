@@ -1,0 +1,25 @@
+{
+  "name": "@lexsank/nexus-server-runtime",
+  "version": "0.5.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lexsank/core-canonical": "0.2.0",
+    "@lexsank/core-crypto": "0.2.0",
+    "@lexsank/core-kernel": "0.2.0",
+    "@lexsank/core-replay": "0.5.0",
+    "@lexsank/core-time": "0.2.0"
+  }
+}

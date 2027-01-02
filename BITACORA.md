@@ -391,3 +391,7 @@
   - `@lexsank/core-crafting`: `CraftingQueue` con validación de recetas, consumo atómico y cola temporal por `ClockProvider`.
   - `@lexsank/core-replay`: `ReplayRecorder` y `verifyReplayChain` (cadena de hashes SHA-256 + `timingSafeEqualHex`).
 - **Verificación:** `verify-block4.mjs` (**3/3 PASS**), `Governance Audit: 107 packages checked | violations=0`, `SBOM: 109 componentes`, `secret:scan: 875 files | findings=0`.
+
+## 2027-01-02 — 5.ª raíz L3 (`LexSank Nexus`): `@lexsank/nexus-server-runtime` (`108` paquetes SDK)
+- **Nuevo paquete L3 (`packages/level-3/nexus-server-runtime`):** salas autoritativas multijugador con aislamiento por `tenantId`, límite `maxPlayers`, validación de membresía, grabación determinista de inputs en cadena SHA-256 (`ReplayRecorder`) y exportación verificada (`verifyReplayChain`).
+- **Verificación:** `verify-nexus-server.mjs` (**PASS**), `Governance Audit: 108 packages checked | violations=0`, `secret:scan: 879 files | findings=0`.

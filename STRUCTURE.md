@@ -4,7 +4,7 @@
 # STRUCTURE — LEXSANK_SDK v0.5.0 (Live Index)
 
 - **Tags:** `v0.5.0` (actual), `v0.4.0`, `v0.3.3`, `v0.3.2`, `v0.3.1`, `v0.3.0`
-- **Total paquetes SDK:** 107
+- **Total paquetes SDK:** 108
 - **CI:** `.github/workflows/ci-slsa.yml` (`verify:full`, `npm audit`, SBOM, SLSA), `.github/workflows/sast-codeql.yml` (CodeQL SAST)
 - **SBOM:** `.antigravity/sbom.cdx.json` (CycloneDX, 109 componentes)
 
@@ -117,10 +117,11 @@
 - `@lexsank/adapter-weather-store@0.4.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-kernel`, `@lexsank/core-weather-atmosphere`
 - `@lexsank/adapter-webhook-hmac@0.3.1` — deps: `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-time`
 
-## packages/level-3 (4)
+## packages/level-3 (5)
 - `@lexsank/nexus-ai-edge-runtime@0.4.0` — deps: `@lexsank/core-asr`, `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-hw-router`, `@lexsank/core-kernel`, `@lexsank/core-mcp`, `@lexsank/core-slm`, `@lexsank/core-time`, `@lexsank/core-vlm`
 - `@lexsank/nexus-gpu-orchestrator@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-gpu`, `@lexsank/core-hw-router`, `@lexsank/core-kernel`, `@lexsank/core-time`
 - `@lexsank/nexus-rpg-runtime@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-dialogue-narrative`, `@lexsank/core-entities-characters`, `@lexsank/core-events-achievements`, `@lexsank/core-items-economy`, `@lexsank/core-kernel`, `@lexsank/core-loot-requirements`, `@lexsank/core-quests-progression`, `@lexsank/core-time`
+- `@lexsank/nexus-server-runtime@0.5.1` — deps: `@lexsank/core-canonical`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-replay`, `@lexsank/core-time`
 - `@lexsank/nexus-world-runtime@0.3.3` — deps: `@lexsank/core-canonical`, `@lexsank/core-cinematics-camera`, `@lexsank/core-crypto`, `@lexsank/core-kernel`, `@lexsank/core-net-sync`, `@lexsank/core-telemetry-diagnostics`, `@lexsank/core-time`, `@lexsank/core-vehicles`, `@lexsank/core-weather-atmosphere`, `@lexsank/core-world-frames`
 
 ## scripts/tests (80)
