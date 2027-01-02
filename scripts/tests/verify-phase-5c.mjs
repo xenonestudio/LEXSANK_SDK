@@ -22,8 +22,12 @@ import {
   rollLootDeterministic
 } from "../../packages/level-1/core-loot-requirements/dist/index.js";
 import {
+  FactionReputationTracker,
+  MasteryTracker,
+  RewardCoordinator,
   applyQuestEvent,
   computeLevelFromXp,
+  computeXpProgress,
   transitionQuestState,
   validateQuestDag
 } from "../../packages/level-1/core-quests-progression/dist/index.js";
@@ -157,6 +161,29 @@ const hlc = new BoundedHlcClock("node-5c", clock);
   rec = applyQuestEvent(q1, rec, "mob:kill:goblin", 2, hlc);
   assert.equal(rec.state, "completed");
   assert.equal(computeLevelFromXp(350, 100), 3);
+
+  // Configurable XP curves (linear, quadratic, tabular)
+  assert.equal(computeXpProgress(350, { kind: "linear", baseXp: 100 }).value?.level, 3);
+  assert.equal(computeXpProgress(600, { kind: "quadratic", baseXp: 100 }).value?.level, 3); // 100 + 400
+  const tab = computeXpProgress(250, { kind: "tabular", thresholds: [100, 300, 600] });
+  assert.equal(tab.ok && tab.value.level === 2 && tab.value.xpIntoLevel === 150, true);
+  assert.equal(computeXpProgress(50, { kind: "tabular", thresholds: [] }).error?.code, "INVALID_XP_CURVE");
+
+  // Faction reputation & mastery
+  const rep = new FactionReputationTracker();
+  assert.equal(rep.addStanding("guild", 4500).tier, "honored");
+  assert.equal(rep.addStanding("guild", -20000).standing, -10000);
+  const mastery = new MasteryTracker(200, 3);
+  assert.equal(mastery.grantXp("archery", 999).rank, 3);
+
+  // RewardCoordinator (OCC + idempotency)
+  const rc = new RewardCoordinator(hlc);
+  assert.equal(rc.claimReward("p1", "q1", 1, "k1").error?.code, "OCC_VERSION_CONFLICT");
+  const claim1 = rc.claimReward("p1", "q1", 0, "k1");
+  assert.equal(claim1.ok && claim1.value.version === 1, true);
+  assert.equal(rc.claimReward("p1", "q1", 0, "k1").value?.version, 1); // idempotent replay
+  assert.equal(rc.claimReward("p2", "q1", 0, "k1").error?.code, "DUPLICATE_IDEMPOTENCY_KEY");
+  assert.equal(rc.claimReward("p1", "q1", 1, "k2").error?.code, "REWARD_ALREADY_CLAIMED");
 }
 
 // 4. core-events-achievements

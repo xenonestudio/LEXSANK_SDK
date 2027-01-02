@@ -7,7 +7,12 @@ export type QuestProgressionErrorCode =
   | "QUEST_NOT_FOUND"
   | "QUEST_CYCLE_DETECTED"
   | "INVALID_STATE_TRANSITION"
-  | "PREREQUISITE_NOT_MET";
+  | "PREREQUISITE_NOT_MET"
+  | "OCC_VERSION_CONFLICT"
+  | "DUPLICATE_IDEMPOTENCY_KEY"
+  | "REWARD_ALREADY_CLAIMED"
+  | "INVALID_XP_CURVE"
+  | "MASTERY_CAP_EXCEEDED";
 
 export interface QuestProgressionError {
   readonly code: QuestProgressionErrorCode;
