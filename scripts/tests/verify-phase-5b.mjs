@@ -20,8 +20,13 @@ import {
 import {
   DynamicMountGraph,
   FIXED_SCALE as VEH_SCALE,
+  computeAntiRolloverTorqueFp,
+  computeSuspensionForceFp,
+  createVehicleSnapshot,
+  sampleTorqueCurveFp,
   selectSimulationLod,
-  stepVehicleKinematics
+  stepVehicleKinematics,
+  verifyVehicleSnapshot
 } from "../../packages/level-1/core-vehicles/dist/index.js";
 import {
   WeatherAtmosphereEngine,
@@ -154,6 +159,15 @@ const hlc = new BoundedHlcClock("node-5b", clock);
   assert.equal(graph.attach("car", "ship", "bay-1", "idem-1").ok, true);
   assert.equal(graph.attach("ship", "car", "bay-1").error?.code, "SCALE_MISMATCH");
   assert.equal(graph.detach("car").value?.inheritsParentVelocity, true);
+
+  // Suspension, torque curve, anti-rollover & snapshot digest
+  assert.equal(computeSuspensionForceFp(5_000, 1_000, 20_000, 5_000), 10_500);
+  assert.equal(sampleTorqueCurveFp(3_000, [[1_000, 200], [5_000, 600]]), 400);
+  assert.equal(computeAntiRolloverTorqueFp(3_000, 2_000, 5_000), -2_000);
+  assert.equal(computeAntiRolloverTorqueFp(1_000, 2_000, 5_000), 0);
+  const snap = await createVehicleSnapshot(step1.value);
+  assert.equal((await verifyVehicleSnapshot(snap)).ok, true);
+  assert.equal((await verifyVehicleSnapshot({ ...snap, digestHex: "0000" })).error?.code, "DIGEST_MISMATCH");
 }
 
 // 3. core-weather-atmosphere

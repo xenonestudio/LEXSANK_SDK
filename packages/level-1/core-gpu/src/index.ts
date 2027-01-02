@@ -172,3 +172,4 @@ export class GpuComputeScheduler<TInput, TOutput> {
 
 export * from "./raytracing.js";
 export * from "./post-processing.js";
+export * from "./scheduler.js";

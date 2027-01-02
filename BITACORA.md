@@ -362,3 +362,17 @@
 - **Shift-Left (`a5e9d93`):** añadido `scripts/secret-scan.mjs` (`npm run secret:scan`, `836` archivos | `findings=0`) y actualizado `.github/PULL_REQUEST_TEMPLATE.md` (`[blocking]`/`[suggestion]`/`[nit]`, CLs pequeños, revisión IA).
 - **Optimización colas (`67d77ff`, `2a02e3f`):** `splice` único en `core-ai/circuit-breaker.ts` y cursores amortizados `O(1)` en `core-telemetry/otlp-exporter.ts` y `core-net-sync/src/index.ts`.
 - **Docs:** actualizados `README.md` y `README.txt` a `v0.4.0` (`101` paquetes SDK).
+
+## 2027-01-02 — Cierre Bloque 1 (Profundización 11/11 paquetes de dominio)
+- Completados todos los subsistemas pendientes de las especificaciones:
+  - `core-items-economy` (`8ba1836`): `InventoryContainer`, `HealthPool`, `physics.ts`, `MarketPricingEngine`.
+  - `core-quests-progression` (`f46b7ab`): curvas XP, `FactionReputationTracker`, `MasteryTracker`, `RewardCoordinator` (OCC).
+  - `core-cinematics-camera` (`8b1dee1`): Bezier/Catmull-Rom, `slerpFixedQuat`, árbitro de cortes, marcadores.
+  - `core-loot-requirements` (`4bf97af`): afijos, *soft pity*, `evaluateExtendedRequirementAst`.
+  - `core-events-achievements` (`d040fd0`): `DynamicEventEngine`, `GlobalEventCoordinator` (OCC), `StreakAchievementTracker`.
+  - `core-dialogue-narrative` (`1124137`): `applyVariableMutations`, `SemanticIntentPort`, `SubtreeCallStack`.
+  - `core-telemetry-diagnostics` (`0849504`): `DiagnosticSpanTracer`, `detectThresholdAnomaly`, puertos.
+  - `core-agent-ai` (`ab054a6`): `computeFlockingVector`, `ChunkedFlowRevisionTracker`.
+  - `core-weather-atmosphere` (`cd128c3`): `WeatherFrontSimulator`, `interpolateMicroclimate`.
+  - `core-vehicles`: `dynamics.ts` (suspensión, curva de par, anti-vuelco, snapshot/digest).
+  - `core-gpu`: `scheduler.ts` (`planRenderPasses` DAG + `blendTemporalDenoise`).

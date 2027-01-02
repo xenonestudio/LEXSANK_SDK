@@ -8,7 +8,9 @@ import {
   GpuComputeScheduler,
   GpuError,
   VramBudgetManager,
+  blendTemporalDenoise,
   estimatePostProcessingVramBytes,
+  planRenderPasses,
   shouldRebuildBvh,
   validatePostProcessingConfig,
   validateTlasDescriptor
@@ -80,4 +82,18 @@ const pp = {
 assert.equal(validatePostProcessingConfig(pp).ok, true);
 assert.equal(estimatePostProcessingVramBytes(pp), 1920 * 1080 * 8 * 2);
 
-console.log("Gpu Suite: 2 passed, 0 failed");
+// Render pass DAG scheduler & reference temporal denoiser
+const plan = planRenderPasses([
+  { passId: "tonemap", dependsOn: ["rt"], transientBytes: 512 },
+  { passId: "rt", dependsOn: ["gbuffer"], transientBytes: 2048 },
+  { passId: "gbuffer", dependsOn: [], transientBytes: 1024 }
+]);
+assert.equal(plan.ok, true);
+assert.deepEqual(plan.value.orderedPassIds, ["gbuffer", "rt", "tonemap"]);
+assert.equal(plan.value.peakTransientBytes, 2048);
+assert.equal(planRenderPasses([{ passId: "a", dependsOn: ["b"], transientBytes: 1 }, { passId: "b", dependsOn: ["a"], transientBytes: 1 }]).error?.code, "GPU_DISPATCH_FAILED");
+
+const denoised = blendTemporalDenoise(new Float32Array([10, 20]), new Float32Array([0, 0]), 0.75);
+assert.equal(denoised.ok && denoised.value[0] === 2.5 && denoised.value[1] === 5, true);
+
+console.log("Gpu Suite: 3 passed, 0 failed");
