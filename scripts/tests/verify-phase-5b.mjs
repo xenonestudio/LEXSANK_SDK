@@ -28,7 +28,13 @@ import {
 import {
   CinematicSequenceController,
   FIXED_SCALE as CAM_SCALE,
+  collectDueMarkers,
+  evaluateCatmullRomVec3,
+  evaluateCubicBezierVec3,
   interpolateCameraPose,
+  resolveActiveCut,
+  slerpFixedQuat,
+  validateCutSchedule,
   validateShotKeyframes
 } from "../../packages/level-1/core-cinematics-camera/dist/index.js";
 
@@ -164,6 +170,49 @@ const hlc = new BoundedHlcClock("node-5b", clock);
   assert.equal(frame.ok, true);
   assert.equal(frame.value.frameDigestHex.length, 64);
   assert.equal(ctrl.transition("idle").error?.code, "CINEMATICS_INVALID_STATE_TRANSITION");
+
+  // Curves & SLERP
+  const bez = evaluateCubicBezierVec3(
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 10_000, z: 0 },
+    { x: 10_000, y: 10_000, z: 0 },
+    { x: 10_000, y: 0, z: 0 },
+    5_000
+  );
+  assert.equal(bez.x, 5_000);
+  assert.ok(bez.y > 7_000);
+
+  const cr = evaluateCatmullRomVec3(
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 0, z: 0 },
+    { x: 10_000, y: 0, z: 0 },
+    { x: 10_000, y: 0, z: 0 },
+    5_000
+  );
+  assert.equal(cr.x, 5_000);
+
+  const qMid = slerpFixedQuat({ x: 0, y: 0, z: 0, w: CAM_SCALE }, { x: 0, y: CAM_SCALE, z: 0, w: 0 }, 5_000);
+  assert.ok(Math.abs(qMid.y - qMid.w) < 5);
+
+  // Cut arbiter & markers
+  const cutA = { cutId: "c1", fromShotId: "s1", toShotId: "s2", kind: "cross_dissolve", startTick: 10, durationTicks: 20, easing: "linear", priority: 5 };
+  const cutB = { ...cutA, cutId: "c2", priority: 10 };
+  assert.equal(validateCutSchedule([cutA, { ...cutA, cutId: "c-dup" }]).error?.code, "CINEMATICS_OVERLAPPING_CUT");
+  assert.equal(validateCutSchedule([cutA, cutB]).ok, true);
+  const active = resolveActiveCut([cutA, cutB], 20);
+  assert.equal(active?.cut.cutId, "c2");
+  assert.equal(active?.weightFixed, 5_000);
+
+  const due = collectDueMarkers(
+    [
+      { markerId: "m1", tick: 5, topic: "sfx:1", payload: {} },
+      { markerId: "m2", tick: 15, topic: "sfx:2", payload: {} },
+      { markerId: "m3", tick: 25, topic: "sfx:3", payload: {} }
+    ],
+    5,
+    20
+  );
+  assert.deepEqual(due.map((m) => m.markerId), ["m2"]);
 }
 
 console.log("PASS: phase-5b simulation/AI packages (4/4 verification groups)");
