@@ -22,6 +22,7 @@
     "build:v020": "npm run build:sdk",
     "audit:arch": "node ./scripts/audit-governance.mjs",
     "secret:scan": "node ./scripts/secret-scan.mjs",
+    "demo:nexus": "node ./apps/nexus-demo/dist/index.js",
     "bench:v020": "node --expose-gc ./scripts/tests/benchmark-v020.mjs",
     "test:overload": "node --expose-gc ./scripts/tests/overload-saturation-v020.mjs",
     "test:heavy": "node --expose-gc ./scripts/tests/heavy-load-v020.mjs",

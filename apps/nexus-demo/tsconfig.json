@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../../packages/level-0/core-time" },
+    { "path": "../../packages/level-1/core-gpu" },
+    { "path": "../../packages/level-1/core-items-economy" },
+    { "path": "../../packages/adapters/gpu-metal" },
+    { "path": "../../packages/adapters/items-sql" },
+    { "path": "../../packages/adapters/quests-store" },
+    { "path": "../../packages/adapters/weather-store" },
+    { "path": "../../packages/level-3/nexus-gpu-orchestrator" },
+    { "path": "../../packages/level-3/nexus-world-runtime" },
+    { "path": "../../packages/level-3/nexus-rpg-runtime" },
+    { "path": "../../packages/level-3/nexus-ai-edge-runtime" }
+  ]
+}
